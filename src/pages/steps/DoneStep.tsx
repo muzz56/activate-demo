@@ -31,7 +31,15 @@ export function DoneStep() {
     // Once the line is live, pull the account again so the number and status are current.
     if (finished) {
       const current = useStore.getState().account;
-      if (current) void getSource().then((s) => s.refreshAccount(current).then((r) => r.ok && setAccount(r.value)));
+      // Local-only state (cart, promos, transfers) is read again on arrival: the visitor may
+      // have moved on and filled the cart while the request was in flight.
+      if (current)
+        void getSource().then((s) =>
+          s.refreshAccount(current).then((r) => {
+            const now = useStore.getState().account;
+            if (r.ok) setAccount(now ? { ...r.value, cart: now.cart, promos: now.promos, usedCodes: now.usedCodes, transfers: now.transfers } : r.value);
+          }),
+        );
     }
   };
   const watch = useWatchOrder(live ? order : null, onUpdate);
