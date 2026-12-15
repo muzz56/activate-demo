@@ -1,6 +1,7 @@
 import { useStore } from '../store/useStore';
 import { quote } from '../lib/pricing';
 import { money } from '../lib/format';
+import { Amount, Icon } from './ui';
 
 export function OrderSummary() {
   const flow = useStore((s) => s.flow);
@@ -8,56 +9,63 @@ export function OrderSummary() {
   const phoneLine = flow.device.mode === 'byod' && flow.device.imeiResult?.compatible ? `Your ${flow.device.imeiResult.model}` : null;
 
   return (
-    <div className="panel p-5">
-      <h2 className="text-base font-bold">Your order</h2>
+    <div className="panel overflow-hidden p-0">
+      <h2 className="px-5 pt-5 text-h3">Your order</h2>
       {q.items.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">Choices you make will show up here.</p>
+        <p className="px-5 pb-5 pt-1 text-sm text-muted">Your plan and SIM will show up here as you choose them.</p>
       ) : (
         <>
-          <ul className="mt-3 space-y-2.5 text-sm">
+          <ul className="mt-3 divide-y divide-line px-5 text-sm">
             {q.items.map((item) => (
-              <li key={item.label} className="flex justify-between gap-3">
+              <li key={item.label} className="flex justify-between gap-3 py-3">
                 <span className="min-w-0">
-                  {item.label}
-                  {item.detail && <span className="block text-xs text-muted">{item.detail}</span>}
+                  <span className="font-medium">{item.label}</span>
+                  {item.detail && <span className="block text-caption text-muted">{item.detail}</span>}
                 </span>
-                <span className="shrink-0 font-mono text-[13px]">
-                  {item.amount === 0 ? 'Free' : money(item.amount)}
+                <span className="num shrink-0">
+                  {item.amount === 0 ? <span className="text-success">Free</span> : money(item.amount)}
                   {item.monthly && item.amount > 0 && <span className="text-muted">/mo</span>}
                 </span>
               </li>
             ))}
             {phoneLine && (
-              <li className="flex justify-between gap-3">
-                <span>{phoneLine}</span>
-                <span className="text-muted">BYO</span>
+              <li className="flex justify-between gap-3 py-3">
+                <span className="font-medium">{phoneLine}</span>
+                <span className="text-muted">Your phone</span>
               </li>
             )}
             {q.discount > 0 && (
-              <li className="flex justify-between gap-3 text-ok">
-                <span>Promo {q.promo?.code}</span>
-                <span className="font-mono text-[13px]">−{money(q.discount)}</span>
+              <li className="flex justify-between gap-3 py-3 text-success">
+                <span className="flex items-center gap-1.5 font-medium">
+                  <Icon name="tag" className="h-4 w-4" />
+                  {q.promo?.code}
+                </span>
+                <span className="num">−{money(q.discount)}</span>
               </li>
             )}
           </ul>
-          <dl className="mt-4 space-y-1.5 border-t border-line pt-3 text-sm">
+          <div className="mt-1 border-t border-line bg-sunken/60 px-5 pb-5 pt-4 text-sm">
+          <dl className="space-y-2">
             <div className="flex justify-between">
               <dt className="text-muted">Estimated tax (7%)</dt>
-              <dd className="font-mono text-[13px]">{money(q.tax)}</dd>
+              <dd className="num">{money(q.tax)}</dd>
             </div>
-            <div className="flex justify-between text-base font-bold">
-              <dt>Due today</dt>
-              <dd className="font-mono">{money(q.total)}</dd>
+            <div className="flex items-end justify-between pt-1">
+              <dt className="pb-1 font-semibold">Due today</dt>
+              <dd>
+                <Amount value={q.total} size="md" />
+              </dd>
             </div>
             {q.monthly > 0 && (
               <div className="flex justify-between text-muted">
-                <dt>Then monthly</dt>
-                <dd className="font-mono text-[13px]">{money(q.monthly)} + tax</dd>
+                <dt>Then each month</dt>
+                <dd className="num">{money(q.monthly)} + tax</dd>
               </div>
             )}
           </dl>
-          {q.plan?.trialDays && <p className="mt-2 text-xs text-muted">After {q.plan.trialDays} days, pick a paid plan or the line pauses. No surprise charges.</p>}
-          {q.voucher > 0 && <p className="mt-2 text-xs text-ok">{money(q.voucher)} voucher goes to your balance after activation.</p>}
+            {q.plan?.trialDays && <p className="pt-3 text-caption text-muted">After {q.plan.trialDays} days, pick a paid plan or the line pauses. We never charge you without asking.</p>}
+            {q.voucher > 0 && <p className="pt-3 text-caption text-success">{money(q.voucher)} voucher goes to your balance once you're active.</p>}
+          </div>
         </>
       )}
     </div>

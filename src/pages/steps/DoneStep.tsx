@@ -19,18 +19,28 @@ export function DoneStep() {
   const option = flow.sim.option;
 
   return (
-    <StepLayout step="done" title="You're almost done" intro="Finish setting up in the Nimbus app. It takes about a minute." aside={false} backTo={null}>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <StepLayout
+      step="done"
+      title={`You're in, ${account.holderName.split(' ')[0]}!`}
+      intro={
+        <>
+          Your Nimbus number is <span className="num font-semibold text-ink">{formatPhone(account.number)}</span>. Finish setting up in the app. It takes about a minute.
+        </>
+      }
+      aside={false}
+      backTo={null}
+    >
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
         <div className="space-y-6">
           <section aria-labelledby="app-title" className="panel grid gap-6 p-5 sm:grid-cols-[180px_minmax(0,1fr)] sm:p-6">
             <div className="mx-auto w-full max-w-[180px]">
               <QrCode value={`https://app.nimbus.example/finish?order=${flow.orderId}`} label="QR code that opens the Nimbus app to finish setup" />
             </div>
             <div>
-              <h2 id="app-title" className="text-lg font-bold">
+              <h2 id="app-title" className="text-h3">
                 Finish in the app
               </h2>
-              <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted">
+              <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-muted marker:font-semibold marker:text-ink">
                 <li>Scan the code with your phone, or download the app.</li>
                 <li>Sign in with {account.email}.</li>
                 <li>{option === 'esim' ? 'Install your eSIM (you can also do it below).' : option === 'ship' ? 'Insert the SIM when it arrives.' : 'Insert your SIM card and restart the phone.'}</li>
@@ -43,10 +53,10 @@ export function DoneStep() {
 
           {option === 'esim' && (
             <section aria-labelledby="esim-title" className="panel p-5 sm:p-6">
-              <h2 id="esim-title" className="text-lg font-bold">
+              <h2 id="esim-title" className="text-h3">
                 Install your eSIM
               </h2>
-              <p className="mb-4 mt-1 text-sm text-muted">On Wi-Fi, scan the code with the phone you are activating, or tap install if you are on it now.</p>
+              <p className="mb-5 mt-1 text-sm text-muted">On Wi-Fi, scan the code with the phone you're activating, or tap install if you're on it now.</p>
               <EsimInstall
                 status={flow.esim.status}
                 activationCode={flow.esim.activationCode}
@@ -56,32 +66,32 @@ export function DoneStep() {
           )}
           {option === 'ship' && account.address && (
             <section className="panel p-5 sm:p-6">
-              <h2 className="text-lg font-bold">Your SIM is on its way</h2>
+              <h2 className="text-h3">Your SIM is on its way</h2>
               <p className="mt-1 text-sm text-muted">
                 Shipping to {account.address.line1}, {account.address.city}, {account.address.state} {account.address.zip}. Arrives in 2 to 4 business days. Tracking{' '}
-                <span className="font-mono text-ink">NMS{flow.orderId.slice(3)}</span>.
+                <span className="num text-ink">NMS{flow.orderId.slice(3)}</span>.
               </p>
             </section>
           )}
 
-          <div className="flex flex-col gap-3 xs:flex-row">
-            <Link to="/account" className="btn-primary px-6">
+          <div className="flex flex-col gap-3 border-t border-line pt-6 xs:flex-row xs:items-center xs:justify-between">
+            <p className="text-sm text-muted">In the real app you'd land in your account next.</p>
+            <Link to="/account" className={option === 'esim' && flow.esim.status !== 'installed' ? 'btn-secondary' : 'btn-primary'}>
               Go to my account
               <Icon name="arrowRight" className="h-4 w-4" />
             </Link>
           </div>
-          <p className="text-sm text-muted">In the real app you would land in your account. Here, the button takes you there.</p>
         </div>
 
         <div aria-label="Order details" role="region">
-          <dl className="panel space-y-3 p-5 text-sm">
+          <dl className="panel divide-y divide-line p-0 text-sm [&>div]:px-5 [&>div]:py-3.5">
             <div>
               <dt className="text-muted">Order</dt>
-              <dd className="font-mono font-semibold">{flow.orderId}</dd>
+              <dd className="num font-semibold">{flow.orderId}</dd>
             </div>
             <div>
               <dt className="text-muted">Your number</dt>
-              <dd className="font-mono font-semibold">{formatPhone(account.number)}</dd>
+              <dd className="num font-semibold">{formatPhone(account.number)}</dd>
             </div>
             <div>
               <dt className="text-muted">Plan</dt>
@@ -90,22 +100,22 @@ export function DoneStep() {
               </dd>
             </div>
             <div>
-              <dt className="text-muted">Paid today (test)</dt>
-              <dd className="font-semibold">
+              <dt className="text-muted">Paid today (test mode)</dt>
+              <dd className="num font-semibold">
                 {money(paid)} · {brandName[account.card.brand]} •••• {account.card.last4}
               </dd>
             </div>
             {account.balance > 0 && (
               <div>
                 <dt className="text-muted">Balance</dt>
-                <dd className="font-semibold text-ok">{money(account.balance)} voucher credit</dd>
+                <dd className="font-semibold text-success">{money(account.balance)} voucher credit</dd>
               </div>
             )}
             <div>
               <dt className="text-muted">Keep your old number?</dt>
               <dd>
                 Move it in any time from{' '}
-                <Link to="/account/transfer" className="font-semibold text-accent underline underline-offset-4">
+                <Link to="/account/transfer" className="link">
                   Transfer a number
                 </Link>
                 .

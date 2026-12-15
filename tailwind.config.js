@@ -1,31 +1,72 @@
+/** Every colour, font, radius and duration comes from the Nimbus tokens in
+ *  src/theme/tokens.css. Tailwind only maps names onto those variables, so
+ *  light and dark switch with [data-theme] and opacity modifiers still work. */
+const v = (name) => `color-mix(in srgb, var(--nb-${name}) calc(<alpha-value> * 100%), transparent)`;
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        bg: '#121433',
-        surface: '#191C44',
-        raised: '#20245A',
-        line: '#2E3270',
-        ink: '#ECEBFF',
-        muted: '#A4A7D8',
-        accent: { DEFAULT: '#B9A7FF', strong: '#8F78FF', deep: '#5B45E0' },
-        sky: '#7FD8FF',
-        warm: '#FFC857',
-        ok: '#7BE0AE',
-        bad: '#FF9AA8',
+        bg: v('bg'),
+        surface: v('surface'),
+        raised: v('raised'),
+        sunken: v('sunken'),
+        line: { DEFAULT: v('line'), strong: v('line-strong') },
+        ink: v('ink'),
+        muted: v('muted'),
+        subtle: v('subtle'),
+        brand: { DEFAULT: v('brand'), pressed: v('brand-pressed'), text: v('brand-text'), soft: v('brand-soft'), hover: v('sun-300') },
+        'on-brand': v('on-brand'),
+        inverse: v('inverse'),
+        'on-inverse': v('on-inverse'),
+        selected: v('selected'),
+        success: { DEFAULT: v('success'), soft: v('success-soft') },
+        warning: { DEFAULT: v('warning'), soft: v('warning-soft') },
+        danger: { DEFAULT: v('danger'), soft: v('danger-soft') },
+        info: { DEFAULT: v('info'), soft: v('info-soft') },
       },
       fontFamily: {
-        sans: ['"Bricolage Grotesque"', '"Avenir Next"', '"Segoe UI"', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+        sans: ['var(--nb-font-text)'],
+        display: ['var(--nb-font-display)'],
+        mono: ['var(--nb-font-mono)'],
       },
+      fontSize: {
+        caption: ['0.75rem', { lineHeight: '1rem', letterSpacing: '0.01em', fontWeight: '500' }],
+        small: ['0.875rem', { lineHeight: '1.25rem' }],
+        body: ['1rem', { lineHeight: '1.5rem' }],
+        h3: ['1.0625rem', { lineHeight: '1.5rem', fontWeight: '600' }],
+        h2: ['1.375rem', { lineHeight: '1.75rem', letterSpacing: '-0.015em', fontWeight: '700' }],
+        title: ['1.875rem', { lineHeight: '2.25rem', letterSpacing: '-0.025em', fontWeight: '700' }],
+        display: ['2.5rem', { lineHeight: '2.75rem', letterSpacing: '-0.03em', fontWeight: '700' }],
+        amount: ['2.75rem', { lineHeight: '2.75rem', letterSpacing: '-0.035em', fontWeight: '700' }],
+      },
+      borderRadius: {
+        xs: 'var(--nb-radius-xs)',
+        sm: 'var(--nb-radius-sm)',
+        md: 'var(--nb-radius-md)',
+        lg: 'var(--nb-radius-lg)',
+        xl: 'var(--nb-radius-xl)',
+        pill: 'var(--nb-radius-pill)',
+      },
+      boxShadow: {
+        1: 'var(--nb-shadow-1)',
+        2: 'var(--nb-shadow-2)',
+        3: 'var(--nb-shadow-3)',
+        focus: 'var(--nb-focus-ring)',
+      },
+      transitionTimingFunction: { out: 'var(--nb-ease-out)' },
+      transitionDuration: { fast: '120ms', base: '180ms', slow: '250ms' },
       screens: { xs: '400px' },
       keyframes: {
-        rise: { '0%': { opacity: 0, transform: 'translateY(8px)' }, '100%': { opacity: 1, transform: 'none' } },
-        pop: { '0%': { transform: 'scale(.6)', opacity: 0 }, '60%': { transform: 'scale(1.08)', opacity: 1 }, '100%': { transform: 'scale(1)' } },
+        enter: { '0%': { opacity: 0, transform: 'translateY(6px)' }, '100%': { opacity: 1, transform: 'none' } },
+        fade: { '0%': { opacity: 0 }, '100%': { opacity: 1 } },
       },
-      animation: { rise: 'rise .35s ease-out both', pop: 'pop .5s ease-out both' },
+      animation: {
+        enter: 'enter 250ms var(--nb-ease-out) both',
+        fade: 'fade 180ms var(--nb-ease-out) both',
+      },
     },
   },
   plugins: [],

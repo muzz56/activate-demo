@@ -91,7 +91,7 @@ export default function App() {
           e.preventDefault();
           document.getElementById('main')?.focus();
         }}
-        className="sr-only z-50 rounded-lg bg-accent px-4 py-2 font-semibold text-bg focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        className="sr-only z-50 rounded-pill bg-brand px-5 py-3 font-semibold text-on-brand focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
       >
         Skip to content
       </a>
@@ -108,10 +108,10 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
-        <footer className="border-t border-line/70 pb-20 sm:pb-16">
-          <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <footer className="border-t border-line pb-20 sm:pb-16">
+          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <p>Fictional brand and data. Built with AI-assisted engineering (Claude Code).</p>
-            <p className="flex flex-wrap gap-4">
+            <p className="flex flex-wrap gap-x-5 gap-y-2">
               <AboutButton />
               <a className="underline-offset-4 hover:text-ink hover:underline" href="https://github.com/muzz56/activate-demo">
                 Source

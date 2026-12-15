@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../../store/useStore';
 import { Dialog } from '../../components/Dialog';
-import { Icon, Spinner } from '../../components/ui';
+import { Amount, Icon, Spinner } from '../../components/ui';
 import { ADDONS, addOnBlocker, addOnById } from '../../data/catalog';
 import { money } from '../../lib/format';
 import { round2, withTax } from '../../lib/pricing';
@@ -26,11 +26,11 @@ export function AddOnsPage() {
 
   const cart = (
     <div>
-      <h2 className="flex items-center justify-between text-lg font-bold">
+      <h2 className="flex items-center justify-between text-h3">
         Your cart <span className="text-sm font-normal text-muted">{cartItems.length} item{cartItems.length === 1 ? '' : 's'}</span>
       </h2>
       {cartItems.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">Nothing here yet. Add something from the list.</p>
+        <p className="mt-2 text-sm text-muted">Your cart is empty. Add a top-up or pass from the list.</p>
       ) : (
         <>
           <ul className="mt-3 space-y-2">
@@ -38,8 +38,8 @@ export function AddOnsPage() {
               <li key={c.key} className="flex items-center justify-between gap-2 text-sm">
                 <span className="min-w-0 truncate">{c.addOn.name}</span>
                 <span className="flex shrink-0 items-center gap-1">
-                  <span className="font-mono">{money(c.addOn.price)}</span>
-                  <button type="button" onClick={() => remove(c.index)} className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-ink" aria-label={`Remove ${c.addOn.name}`}>
+                  <span className="num">{money(c.addOn.price)}</span>
+                  <button type="button" onClick={() => remove(c.index)} className="inline-flex h-9 w-9 items-center justify-center rounded-pill text-muted transition-colors duration-fast hover:bg-raised hover:text-ink" aria-label={`Remove ${c.addOn.name}`}>
                     <Icon name="close" className="h-4 w-4" />
                   </button>
                 </span>
@@ -49,11 +49,13 @@ export function AddOnsPage() {
           <dl className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
             <div className="flex justify-between">
               <dt className="text-muted">Subtotal</dt>
-              <dd className="font-mono">{money(subtotal)}</dd>
+              <dd className="num">{money(subtotal)}</dd>
             </div>
-            <div className="flex justify-between font-bold">
-              <dt>Total with tax</dt>
-              <dd className="font-mono">{money(withTax(subtotal))}</dd>
+            <div className="flex items-end justify-between pt-1">
+              <dt className="pb-1 font-semibold">Total with tax</dt>
+              <dd>
+                <Amount value={withTax(subtotal)} size="sm" />
+              </dd>
             </div>
           </dl>
           <button
@@ -75,54 +77,58 @@ export function AddOnsPage() {
     <div>
       <SectionHeader title="Add-ons" intro="Top up data, call abroad or boost your hotspot. Add-ons last until your next renewal." />
       {node}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
-        <ul className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <ul className="panel divide-y divide-line p-0">
           {ADDONS.map((a) => {
             const blocker = addOnBlocker(a, account.planId, suspended);
             const inCart = account.cart.filter((c) => c === a.id).length;
             return (
-              <li key={a.id} className={`panel flex flex-col p-5 ${blocker ? 'border-dashed opacity-60' : ''}`}>
-                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${blocker ? 'bg-line/40 text-muted' : 'bg-accent/15 text-accent'}`}>
+              <li key={a.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-raised ${blocker ? 'text-subtle' : 'text-ink'}`}>
                   <Icon name={ADDON_ICON[a.kind]} className="h-5 w-5" />
                 </span>
-                <h2 className="mt-3 font-bold">{a.name}</h2>
-                <p className="mt-1 flex-1 text-sm text-muted">{a.description}</p>
-                {blocker && (
-                  <p className="mt-2 flex items-start gap-1.5 text-sm">
-                    <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0 text-warm" />
-                    {blocker}
-                  </p>
-                )}
-                <div className="mt-4 flex items-center justify-between gap-2">
-                  <span className="font-mono">{money(a.price)}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className={`text-h3 ${blocker ? 'text-muted' : ''}`}>{a.name}</h2>
+                    {inCart > 0 && <span className="badge bg-brand-soft font-semibold text-brand-text">{inCart} in cart</span>}
+                  </div>
+                  <p className="mt-0.5 text-sm text-muted">{a.description}</p>
+                  {blocker && (
+                    <p className="mt-1.5 flex items-start gap-1.5 text-sm">
+                      <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                      {blocker}
+                    </p>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
+                  <Amount value={a.price} size="sm" className={blocker ? 'text-subtle' : ''} />
                   <button
                     type="button"
-                    className="btn-ghost min-h-[40px] whitespace-nowrap px-3.5 py-1.5 text-sm"
+                    className="btn-secondary btn-sm"
                     disabled={!!blocker}
                     onClick={() => add(a.id)}
                     aria-label={blocker ? `${a.name} unavailable` : `Add ${a.name} to cart`}
                   >
                     <Icon name="plus" className="h-4 w-4" />
-                    {inCart ? 'Add again' : 'Add to cart'}
+                    {inCart ? 'Add again' : 'Add'}
                   </button>
                 </div>
-                {inCart > 0 && <p className="mt-2 text-xs font-semibold text-warm">{inCart} in your cart</p>}
               </li>
             );
           })}
         </ul>
         <aside aria-label="Cart" className="hidden xl:block">
-          <div className="panel sticky top-6 p-5">{cart}</div>
+          <div className="panel sticky top-8 p-5">{cart}</div>
         </aside>
       </div>
 
       {cartItems.length > 0 && (
         <div className="fixed inset-x-3 bottom-20 z-30 xl:hidden">
-          <button type="button" onClick={() => setCartOpen(true)} className="btn-primary w-full justify-between shadow-xl shadow-black/40">
+          <button type="button" onClick={() => setCartOpen(true)} className="btn-primary w-full justify-between shadow-3">
             <span>
               Cart · {cartItems.length} item{cartItems.length === 1 ? '' : 's'}
             </span>
-            <span className="font-mono">{money(withTax(subtotal))}</span>
+            <span className="num">{money(withTax(subtotal))}</span>
           </button>
         </div>
       )}
@@ -180,12 +186,12 @@ function CheckoutDialog({ open, onClose, onDone }: { open: boolean; onClose: () 
         {items.map((i, idx) => (
           <li key={idx} className="flex justify-between">
             <span>{i.name}</span>
-            <span className="font-mono">{money(i.price)}</span>
+            <span className="num">{money(i.price)}</span>
           </li>
         ))}
         <li className="flex justify-between border-t border-line pt-2 font-semibold">
           <span>Total with 7% tax</span>
-          <span className="font-mono">{money(total)}</span>
+          <span className="num">{money(total)}</span>
         </li>
       </ul>
       <fieldset className="mt-5">

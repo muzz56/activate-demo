@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { QUOTE_TTL_MS, simBlocker, simValid, useStore } from '../../store/useStore';
 import { StepActions, StepLayout } from '../../components/StepLayout';
-import { Field, Icon, LiveRegion, Notice, Spinner } from '../../components/ui';
+import { Field, Icon, LiveRegion, Notice, Spinner, type IconName } from '../../components/ui';
 import { SIM_OPTIONS, type SimOption } from '../../data/catalog';
 import { digitsOnly, luhnValid, sampleIccid } from '../../lib/luhn';
 import { latency, randomId } from '../../lib/sim';
@@ -17,7 +17,7 @@ export function validateIccid(raw: string): string | null {
   return null;
 }
 
-const ICONS: Record<SimOption, 'esim' | 'sim' | 'card'> = { esim: 'esim', ship: 'sim', have: 'card' };
+const ICONS: Record<SimOption, IconName> = { esim: 'esim', ship: 'truck', have: 'simCard' };
 
 export function SimStep() {
   const state = useStore();
@@ -53,7 +53,7 @@ export function SimStep() {
     <StepLayout step="sim" title="How do you want your SIM?" intro="An eSIM is ready in about a minute. We can also mail you a SIM card, or you can use one you already have.">
       {flow.notice && (
         <div className="mb-5">
-          <Notice tone="warm" title="Please choose your SIM again" role="alert">
+          <Notice tone="warm" title="Choose your SIM again" role="alert">
             {flow.notice}
           </Notice>
         </div>
@@ -65,7 +65,7 @@ export function SimStep() {
             const blocker = simBlocker(o, flow.planId, dev);
             const meta = SIM_OPTIONS[o];
             return (
-              <label key={o} className={`choice ${blocker ? 'cursor-not-allowed border-dashed opacity-60 hover:border-line hover:bg-raised/30' : ''}`}>
+              <label key={o} className={`choice ${blocker ? 'cursor-not-allowed border-dashed bg-transparent hover:border-line' : ''}`}>
                 <input
                   type="radio"
                   name="simoption"
@@ -75,27 +75,30 @@ export function SimStep() {
                   onChange={() => choose(o)}
                   aria-describedby={blocker ? `sim-${o}-why` : undefined}
                 />
-                <span className="flex items-start gap-3">
-                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${blocker ? 'bg-line/40 text-muted' : 'bg-accent/15 text-accent'}`}>
-                    <Icon name={ICONS[o]} className="h-6 w-6" />
+                <span className="flex items-start gap-4">
+                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md ${blocker ? 'bg-raised text-subtle' : 'bg-raised text-ink'}`}>
+                    <Icon name={ICONS[o]} className="h-5 w-5" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold">{meta.title}</span>
+                      <span className={`text-h3 ${blocker ? 'text-muted' : ''}`}>{meta.title}</span>
                       {o === 'esim' && !blocker && (
-                        <span className="rounded-full bg-warm/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-warm">Instant</span>
+                        <span className="badge bg-success-soft font-semibold text-success">Ready in a minute</span>
                       )}
-                      {blocker && <span className="rounded-full bg-line px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-muted">Unavailable</span>}
+                      {blocker && <span className="badge bg-raised font-semibold text-muted">Unavailable</span>}
                     </span>
                     <span className="block text-sm text-muted">{meta.subtitle}</span>
                     {blocker && (
-                      <span id={`sim-${o}-why`} className="mt-1.5 flex items-start gap-1.5 text-sm text-ink">
-                        <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0 text-warm" />
+                      <span id={`sim-${o}-why`} className="mt-2 flex items-start gap-1.5 text-sm text-ink">
+                        <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                         {blocker}
                       </span>
                     )}
                   </span>
-                  <span className="shrink-0 font-mono text-sm">{meta.price ? money(meta.price) : 'Free'}</span>
+                  <span className="flex shrink-0 items-center gap-3">
+                    <span className={`num text-sm font-semibold ${blocker ? 'text-subtle' : ''}`}>{meta.price ? money(meta.price) : 'Free'}</span>
+                    {!blocker && <span className="radio-dot" aria-hidden="true" />}
+                  </span>
                 </span>
               </label>
             );
@@ -105,10 +108,10 @@ export function SimStep() {
 
       {flow.sim.option === 'have' && <HaveSimPanel />}
       {flow.sim.option === 'esim' && ready && (
-        <p className="mt-4 text-sm text-muted">You will install the eSIM on the last step, right after payment.</p>
+        <p className="mt-4 text-sm text-muted">You'll install the eSIM on the last step, right after payment.</p>
       )}
       {flow.quote && simValid(state) && (
-        <p className="mt-2 text-xs text-muted">
+        <p className="mt-2 text-caption text-subtle">
           Quote {flow.quote.id} is saved for 30 minutes, so you can leave and come back.
         </p>
       )}
@@ -147,9 +150,9 @@ function HaveSimPanel() {
   };
 
   return (
-    <form className="panel mt-5 p-5" onSubmit={submit} noValidate>
-      <h2 className="font-bold">Link your SIM card</h2>
-      <p className="mt-1 text-sm text-muted">It is the 20-digit number printed on the card, starting with 89.</p>
+    <form className="panel mt-5 p-5 sm:p-6" onSubmit={submit} noValidate>
+      <h2 className="text-h3">Link your SIM card</h2>
+      <p className="mt-1 text-sm text-muted">It's the 20-digit number printed on the card, starting with 89.</p>
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
         <Field
           ref={inputRef}
@@ -168,7 +171,7 @@ function HaveSimPanel() {
           hint={
             <button
               type="button"
-              className="font-semibold text-accent underline-offset-4 hover:underline"
+              className="link text-sm"
               onClick={() => {
                 setValue(groupDigits(sampleIccid()));
                 setError(null);
@@ -179,7 +182,7 @@ function HaveSimPanel() {
             </button>
           }
         />
-        <button type="submit" className="btn-ghost sm:mt-[26px]" disabled={checking}>
+        <button type="submit" className="btn-secondary sm:mt-[26px]" disabled={checking}>
           {checking && <Spinner />}
           {checking ? 'Checking…' : 'Link SIM'}
         </button>

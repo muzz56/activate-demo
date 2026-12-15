@@ -8,12 +8,12 @@ export function AppBadges() {
     <button
       type="button"
       onClick={() => setMsg(`Demo only: there is no ${platform} app to download.`)}
-      className="flex min-h-[52px] items-center gap-3 rounded-xl border border-ink/30 bg-black px-4 py-2 text-left text-white hover:border-ink"
+      className="flex min-h-[48px] items-center gap-2.5 rounded-sm bg-inverse px-3.5 py-1.5 text-left text-on-inverse transition-opacity duration-fast hover:opacity-90"
     >
-      <Icon name="phone" className="h-6 w-6" />
+      <Icon name="phone" className="h-5 w-5" />
       <span>
-        <span className="block text-[11px] leading-tight text-white/70">{sub}</span>
-        <span className="block text-base font-bold leading-tight">Nimbus for {platform}</span>
+        <span className="block text-[11px] leading-tight opacity-70">{sub}</span>
+        <span className="block text-[15px] font-semibold leading-tight">Nimbus for {platform}</span>
       </span>
     </button>
   );

@@ -1,4 +1,5 @@
 import { useId, type ReactNode, type InputHTMLAttributes, forwardRef } from 'react';
+import * as L from 'lucide-react';
 
 export function Spinner({ className = '' }: { className?: string }) {
   return (
@@ -9,77 +10,64 @@ export function Spinner({ className = '' }: { className?: string }) {
   );
 }
 
-export function Icon({ name, className = 'h-5 w-5' }: { name: IconName; className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {ICONS[name]}
-    </svg>
-  );
-}
-
-type IconName = keyof typeof ICONS;
-
 const ICONS = {
-  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
-  alert: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7.5v5.5M12 16.5v.01" />
-    </>
-  ),
-  arrowRight: <path d="M5 12h14M13 6l6 6-6 6" />,
-  arrowLeft: <path d="M19 12H5M11 6l-6 6 6 6" />,
-  sim: (
-    <>
-      <path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" />
-      <rect x="9" y="11" width="6" height="7" rx="1" />
-    </>
-  ),
-  esim: (
-    <>
-      <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
-      <path d="M9.5 9.5h5v5h-5z" />
-      <path d="M11 18.5h2" />
-    </>
-  ),
-  phone: (
-    <>
-      <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
-      <path d="M11 18.5h2" />
-    </>
-  ),
-  bag: (
-    <>
-      <path d="M5 8h14l-1 12H6L5 8Z" />
-      <path d="M9 8V6a3 3 0 0 1 6 0v2" />
-    </>
-  ),
-  hash: <path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16" />,
-  swap: <path d="M4 8h13l-3-3M20 16H7l3 3" />,
-  card: (
-    <>
-      <rect x="3" y="5.5" width="18" height="13" rx="2" />
-      <path d="M3 10h18M7 15h3" />
-    </>
-  ),
-  lock: (
-    <>
-      <rect x="5" y="10.5" width="14" height="10" rx="2" />
-      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
-    </>
-  ),
-  refresh: <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" />,
-  plus: <path d="M12 5v14M5 12h14" />,
-  close: <path d="M6 6l12 12M18 6L6 18" />,
-  bolt: <path d="M13 3L5 14h6l-1 7 8-11h-6l1-7Z" />,
-  globe: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9Z" />
-    </>
-  ),
-  download: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
+  check: L.Check,
+  alert: L.CircleAlert,
+  info: L.Info,
+  arrowRight: L.ArrowRight,
+  arrowLeft: L.ArrowLeft,
+  chevronRight: L.ChevronRight,
+  chevronDown: L.ChevronDown,
+  sim: L.CreditCard,
+  simCard: L.Cpu,
+  esim: L.QrCode,
+  phone: L.Smartphone,
+  bag: L.ShoppingBag,
+  hash: L.Gift,
+  swap: L.ArrowLeftRight,
+  card: L.CreditCard,
+  lock: L.Lock,
+  refresh: L.RefreshCw,
+  reset: L.RotateCcw,
+  plus: L.Plus,
+  minus: L.Minus,
+  close: L.X,
+  bolt: L.Zap,
+  globe: L.Globe,
+  download: L.Download,
+  home: L.House,
+  usage: L.ChartNoAxesColumn,
+  wallet: L.Wallet,
+  tag: L.Tag,
+  package: L.Package,
+  truck: L.Truck,
+  store: L.Store,
+  shield: L.ShieldCheck,
+  wifi: L.Wifi,
+  signal: L.Signal,
+  plane: L.Plane,
+  data: L.ArrowDownUp,
+  calendar: L.CalendarDays,
+  sun: L.Sun,
+  moon: L.Moon,
+  sliders: L.SlidersHorizontal,
+  copy: L.Copy,
+  external: L.ArrowUpRight,
+  mail: L.Mail,
+  user: L.UserRound,
+  hotspot: L.RadioTower,
+  receipt: L.ReceiptText,
+  clock: L.Clock3,
+  trash: L.Trash2,
 } as const;
+
+export type IconName = keyof typeof ICONS;
+
+/** One icon family (Lucide) at the brand's 1.75 stroke. Icons support labels; they never replace one. */
+export function Icon({ name, className = 'h-5 w-5' }: { name: IconName; className?: string }) {
+  const C = ICONS[name];
+  return <C className={className} strokeWidth={1.75} absoluteStrokeWidth={false} aria-hidden="true" focusable="false" />;
+}
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -140,15 +128,15 @@ export function Notice({
   role?: 'status' | 'alert';
 }) {
   const tones = {
-    info: 'border-sky/40 bg-sky/10 text-ink',
-    ok: 'border-ok/40 bg-ok/10 text-ink',
-    bad: 'border-bad/50 bg-bad/10 text-ink',
-    warm: 'border-warm/40 bg-warm/10 text-ink',
+    info: 'bg-info-soft text-ink',
+    ok: 'bg-success-soft text-ink',
+    bad: 'bg-danger-soft text-ink',
+    warm: 'bg-warning-soft text-ink',
   } as const;
-  const iconTone = { info: 'text-sky', ok: 'text-ok', bad: 'text-bad', warm: 'text-warm' }[tone];
+  const iconTone = { info: 'text-info', ok: 'text-success', bad: 'text-danger', warm: 'text-warning' }[tone];
   return (
-    <div role={role} className={`flex gap-3 rounded-xl border p-3.5 text-sm ${tones[tone]}`}>
-      <Icon name={tone === 'ok' ? 'check' : 'alert'} className={`mt-0.5 h-5 w-5 shrink-0 ${iconTone}`} />
+    <div role={role} className={`flex gap-3 rounded-md p-4 text-sm ${tones[tone]}`}>
+      <Icon name={tone === 'ok' ? 'check' : tone === 'info' ? 'info' : 'alert'} className={`mt-0.5 h-5 w-5 shrink-0 ${iconTone}`} />
       <div className="min-w-0">
         {title && <p className="font-semibold">{title}</p>}
         <div className={title ? 'mt-0.5 text-muted' : ''}>{children}</div>
@@ -163,7 +151,7 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
     <div>
       <div className="mb-1.5 flex justify-between text-sm">
         <span className="font-medium">{label}</span>
-        <span className="font-mono text-muted" aria-hidden="true">
+        <span className="num text-muted" aria-hidden="true">
           {pct}%
         </span>
       </div>
@@ -173,9 +161,9 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
-        className="h-2.5 overflow-hidden rounded-full bg-bg"
+        className="h-2 overflow-hidden rounded-full bg-raised"
       >
-        <div className="h-full rounded-full bg-gradient-to-r from-accent-strong to-sky transition-[width] duration-200" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-brand transition-[width] duration-base ease-out" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -215,12 +203,12 @@ export function Toggle({
         aria-describedby={description ? `${id}-d` : undefined}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors disabled:opacity-60 ${
-          checked ? 'border-accent bg-accent' : 'border-line bg-bg'
+        className={`relative inline-flex h-8 w-[52px] shrink-0 items-center rounded-full border transition-colors duration-fast ease-out disabled:opacity-50 ${
+          checked ? 'border-transparent bg-brand' : 'border-line-strong bg-raised'
         }`}
       >
         <span
-          className={`inline-block h-6 w-6 rounded-full shadow transition-transform ${checked ? 'translate-x-7 bg-bg' : 'translate-x-1 bg-muted'}`}
+          className={`inline-block h-6 w-6 rounded-full shadow-1 transition-transform duration-fast ease-out ${checked ? 'translate-x-[23px] bg-on-brand' : 'translate-x-[3px] bg-subtle'}`}
         />
       </button>
     </div>
@@ -233,5 +221,69 @@ export function LiveRegion({ message }: { message: string }) {
     <p className="sr-only" role="status" aria-live="polite">
       {message}
     </p>
+  );
+}
+
+/** Money, styled per the brand: smaller top-aligned currency sign, muted cents, tabular figures. */
+export function Amount({
+  value,
+  per,
+  size = 'md',
+  className = '',
+  hideZeroCents = false,
+}: {
+  value: number;
+  per?: string;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  className?: string;
+  hideZeroCents?: boolean;
+}) {
+  const neg = value < 0;
+  const [whole, cents] = Math.abs(value).toFixed(2).split('.');
+  const wholeFmt = Number(whole).toLocaleString('en-US');
+  const showCents = !(hideZeroCents && cents === '00');
+  const sizes = {
+    sm: { fig: 'text-[22px] leading-7 tracking-[-0.015em]', sign: 'text-[13px] mt-[3px]', cents: 'text-[14px]' },
+    md: { fig: 'text-[30px] leading-9 tracking-[-0.025em]', sign: 'text-[16px] mt-[5px]', cents: 'text-[17px]' },
+    lg: { fig: 'text-amount', sign: 'text-[20px] mt-[5px]', cents: 'text-[22px]' },
+    xl: { fig: 'text-[56px] leading-[56px] tracking-[-0.04em]', sign: 'text-[24px] mt-[6px]', cents: 'text-[26px]' },
+  }[size];
+  const spoken = `${neg ? 'minus ' : ''}$${wholeFmt}${showCents ? `.${cents}` : ''}${per ? ` ${per.replace('/', 'per ')}` : ''}`;
+  return (
+    <span className={`num inline-flex items-start font-display font-bold ${className}`}>
+      <span className="sr-only">{spoken}</span>
+      <span aria-hidden="true" className="inline-flex items-start">
+        {neg && <span className={sizes.fig}>−</span>}
+        <span className={`${sizes.sign} mr-[1px] leading-none`}>$</span>
+        <span className={sizes.fig}>{wholeFmt}</span>
+        {showCents && (
+          <span className={`${sizes.cents} mt-[2px] leading-none text-subtle`}>
+            <span className="-mx-[0.14em]">.</span>
+            {cents}
+          </span>
+        )}
+        {per && <span className="ml-1 self-end pb-[3px] font-sans text-sm font-medium tracking-normal text-muted">{per}</span>}
+      </span>
+    </span>
+  );
+}
+
+/** Content-shaped placeholder; pair it with a polite "Loading" message for screen readers. */
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <span aria-hidden="true" className={`skeleton block ${className}`} />;
+}
+
+/** Display figures use tabular digits, whose full-width point looks loose at large sizes: tighten it. */
+export function Figure({ value, className = '' }: { value: string; className?: string }) {
+  const parts = value.split('.');
+  return (
+    <span className={`num ${className}`}>
+      {parts.map((p, i) => (
+        <span key={i}>
+          {i > 0 && <span className="-mx-[0.14em]">.</span>}
+          {p}
+        </span>
+      ))}
+    </span>
   );
 }

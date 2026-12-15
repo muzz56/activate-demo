@@ -51,13 +51,13 @@ export function PromotionsPage() {
 
   return (
     <div className="space-y-6">
-      <SectionHeader title="Promotions" intro="Apply promo codes, redeem vouchers and see what is active on your account." />
+      <SectionHeader title="Promotions" intro="Apply promo codes, redeem vouchers and see what's active on your account." />
       {node}
       {tip && (
-        <section aria-labelledby="pr-save" className="panel flex flex-col gap-4 border-accent/50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <section aria-labelledby="pr-save" className="flex flex-col gap-4 rounded-lg bg-brand-soft p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>
-            <p className="eyebrow">Personalised for you</p>
-            <h2 id="pr-save" className="mt-1 text-lg font-bold">
+            <p className="kicker">Based on how you use your line</p>
+            <h2 id="pr-save" className="mt-1 text-h3">
               {tip.kind === 'save' ? 'You could be saving' : tip.kind === 'trial' ? 'Keep your line after the trial' : 'Running low on data?'}
             </h2>
             <p className="mt-1 text-sm text-muted">{tip.text}</p>
@@ -72,7 +72,7 @@ export function PromotionsPage() {
         <CodeBox id="voucher" title="Voucher" hint="Try GIFT10 or VOUCHER25. The value goes to your balance." button="Redeem" onSubmit={redeemVoucher} />
       </div>
       <section aria-labelledby="pr-active" className="panel p-5 sm:p-6">
-        <h2 id="pr-active" className="text-lg font-bold">
+        <h2 id="pr-active" className="text-h3">
           Active promotions
         </h2>
         {account.promos.length === 0 ? (
@@ -85,14 +85,14 @@ export function PromotionsPage() {
                   <p className="font-semibold">{p.title}</p>
                   <p className="text-sm text-muted">{p.detail}</p>
                 </div>
-                <span className="shrink-0 rounded-full bg-ok/15 px-2 py-0.5 font-mono text-xs text-ok">{p.remaining !== undefined ? `${p.remaining} left` : p.code}</span>
+                <span className="badge num shrink-0 bg-success-soft font-semibold text-success">{p.remaining !== undefined ? `${p.remaining} left` : p.code}</span>
               </li>
             ))}
           </ul>
         )}
       </section>
       <section aria-labelledby="pr-vouchers" className="panel p-5 sm:p-6">
-        <h2 id="pr-vouchers" className="text-lg font-bold">
+        <h2 id="pr-vouchers" className="text-h3">
           Redeemed vouchers
         </h2>
         {vouchers.length === 0 ? (
@@ -102,7 +102,7 @@ export function PromotionsPage() {
             {vouchers.map((v) => (
               <li key={v.id} className="flex justify-between">
                 <span>{v.description}</span>
-                <span className="font-mono text-ok">+{money(-v.amount)}</span>
+                <span className="num text-success">+{money(-v.amount)}</span>
               </li>
             ))}
           </ul>
@@ -131,13 +131,13 @@ function CodeBox({ id, title, hint, button, onSubmit }: { id: string; title: str
   };
   return (
     <form onSubmit={submit} className="panel p-5 sm:p-6" noValidate>
-      <h2 className="flex items-center gap-2 text-lg font-bold">
-        <Icon name={id === 'promo' ? 'bolt' : 'card'} className="h-5 w-5 text-accent" />
+      <h2 className="flex items-center gap-2 text-h3">
+        <Icon name={id === 'promo' ? 'tag' : 'wallet'} className="h-5 w-5 text-muted" />
         {title}
       </h2>
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start">
         <Field id={`${id}-code`} label={`${title} code`} className="flex-1" autoComplete="off" value={code} error={error} hint={hint} onChange={(e) => { setCode(e.target.value.toUpperCase()); setError(null); }} />
-        <button type="submit" className="btn-ghost sm:mt-[26px]" disabled={busy}>
+        <button type="submit" className="btn-secondary sm:mt-[26px]" disabled={busy}>
           {busy && <Spinner />}
           {button}
         </button>

@@ -35,12 +35,12 @@ export function StepLayout({
     to: `/activate/${s.id}`,
   }));
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+    <div className="mx-auto max-w-6xl px-5 pb-12 pt-6 sm:px-6 sm:pt-8">
       <Stepper items={items} current={step} label="Activation progress" />
-      <div className={`mt-6 grid gap-6 lg:mt-8 lg:gap-8 ${aside ? 'lg:grid-cols-[minmax(0,1fr)_320px]' : ''}`}>
-        <section aria-labelledby="step-title" className="min-w-0 motion-safe:animate-rise">
+      <div className={`mt-6 grid gap-8 lg:mt-10 ${aside ? 'lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12' : ''}`}>
+        <section aria-labelledby="step-title" className="min-w-0 motion-safe:animate-enter">
           {back && (
-            <Link to={back.to} className="btn-quiet -ml-2.5 mb-2">
+            <Link to={back.to} className="-ml-1 mb-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-xs px-1 text-sm font-semibold text-muted transition-colors duration-fast hover:text-ink">
               <Icon name="arrowLeft" className="h-4 w-4" />
               {back.label}
             </Link>
@@ -48,11 +48,11 @@ export function StepLayout({
           <div id="step-title">
             <PageTitle docTitle={title}>{title}</PageTitle>
           </div>
-          {intro && <p className="mt-2 max-w-2xl text-muted">{intro}</p>}
-          <div className="mt-6">{children}</div>
+          {intro && <p className="mt-2 max-w-[34rem] text-muted">{intro}</p>}
+          <div className="mt-8">{children}</div>
         </section>
         {aside && (
-          <aside aria-label="Order summary" className="lg:sticky lg:top-6 lg:self-start">
+          <aside aria-label="Order summary" className="lg:sticky lg:top-8 lg:self-start">
             <OrderSummary />
           </aside>
         )}

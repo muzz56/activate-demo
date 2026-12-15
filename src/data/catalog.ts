@@ -134,9 +134,9 @@ export const DEVICES: Device[] = [
       { gb: 256, delta: 80 },
     ],
     colors: [
-      { id: 'dusk', name: 'Dusk', hex: '#5A5FA8' },
-      { id: 'mint', name: 'Mint', hex: '#9BE3C4' },
-      { id: 'chalk', name: 'Chalk', hex: '#E9E6F2' },
+      { id: 'midnight', name: 'Midnight', hex: '#262A33' },
+      { id: 'mint', name: 'Mint', hex: '#A9D8C2' },
+      { id: 'chalk', name: 'Chalk', hex: '#ECEAE4' },
     ],
     specs: ['6.1" OLED, 90 Hz', '48 MP dual camera', '4,300 mAh battery', 'eSIM and 5G'],
   },
@@ -152,9 +152,9 @@ export const DEVICES: Device[] = [
       { gb: 1024, delta: 330 },
     ],
     colors: [
-      { id: 'graphite', name: 'Graphite', hex: '#5A5C6E' },
-      { id: 'aurora', name: 'Aurora', hex: '#B9A7FF' },
-      { id: 'sand', name: 'Sand', hex: '#D8C3A0' },
+      { id: 'graphite', name: 'Graphite', hex: '#4A4D55' },
+      { id: 'glacier', name: 'Glacier', hex: '#C6D4DD' },
+      { id: 'sand', name: 'Sand', hex: '#D6C3A1' },
     ],
     specs: ['6.7" OLED, 120 Hz', '50 MP triple camera, 5x zoom', 'Titanium frame', 'eSIM and 5G+'],
   },
@@ -169,8 +169,8 @@ export const DEVICES: Device[] = [
       { gb: 256, delta: 50 },
     ],
     colors: [
-      { id: 'ocean', name: 'Ocean', hex: '#3E8ED0' },
-      { id: 'coral', name: 'Coral', hex: '#FF8A7A' },
+      { id: 'ocean', name: 'Ocean', hex: '#3D7DB5' },
+      { id: 'coral', name: 'Coral', hex: '#EE8A72' },
     ],
     specs: ['6.5" LCD, 90 Hz', '5,500 mAh battery', 'Headphone jack', 'eSIM and 5G'],
   },
@@ -185,8 +185,8 @@ export const DEVICES: Device[] = [
       { gb: 256, delta: 50 },
     ],
     colors: [
-      { id: 'forest', name: 'Forest', hex: '#4E9A7A' },
-      { id: 'ink', name: 'Ink', hex: '#4A4F96' },
+      { id: 'forest', name: 'Forest', hex: '#3F7A60' },
+      { id: 'carbon', name: 'Carbon', hex: '#2B2E34' },
     ],
     specs: ['6.7" OLED, 120 Hz', '64 MP camera', '5,500 mAh battery', 'eSIM and 5G'],
   },
@@ -201,8 +201,8 @@ export const DEVICES: Device[] = [
       { gb: 512, delta: 120 },
     ],
     colors: [
-      { id: 'night', name: 'Night', hex: '#4A4F96' },
-      { id: 'frost', name: 'Frost', hex: '#BFE6FF' },
+      { id: 'obsidian', name: 'Obsidian', hex: '#1F2229' },
+      { id: 'frost', name: 'Frost', hex: '#D2E1EA' },
     ],
     specs: ['7.6" folding OLED', '6.2" cover screen', 'Stylus support', 'eSIM and 5G+'],
     fold: true,
@@ -218,8 +218,8 @@ export const DEVICES: Device[] = [
       { gb: 256, delta: 70 },
     ],
     colors: [
-      { id: 'rose', name: 'Rose', hex: '#E7A6C0' },
-      { id: 'slate', name: 'Slate', hex: '#6B7090' },
+      { id: 'rose', name: 'Rose', hex: '#E3B3BF' },
+      { id: 'slate', name: 'Slate', hex: '#6B7282' },
     ],
     specs: ['5.9" OLED, 120 Hz', '50 MP camera', 'Wireless charging', 'eSIM and 5G'],
   },
@@ -246,7 +246,7 @@ export const KNOWN_TACS: Record<string, { model: string; compatible: boolean; es
     model: 'Kestrel Flip (locked)',
     compatible: false,
     esim: true,
-    reason: 'This phone is locked to another provider. Ask them to unlock it, then check again.',
+    reason: 'This phone is locked to another carrier. Ask them to remove the lock, then check again.',
   },
 };
 
@@ -347,6 +347,6 @@ export const US_STATES = ['AZ', 'CA', 'CO', 'FL', 'GA', 'IL', 'MA', 'NC', 'NY', 
 
 /** Demo customers recognised at sign-in. */
 export const DEMO_CUSTOMERS: Record<string, { name: string; hasLine: boolean }> = {
-  'alex@nimbus.example': { name: 'Alex Moreno', hasLine: true },
-  'jo@nimbus.example': { name: 'Jo Park', hasLine: false },
+  'sam@nimbus.example': { name: 'Sam Okafor', hasLine: true },
+  'priya@nimbus.example': { name: 'Priya Raman', hasLine: false },
 };

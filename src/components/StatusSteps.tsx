@@ -15,18 +15,18 @@ export function StatusSteps({ steps, active, failed }: { steps: StatusStep[]; ac
         return (
           <li key={step.label} className="relative flex gap-3 pb-5 last:pb-0">
             {i < steps.length - 1 && (
-              <span aria-hidden="true" className={`absolute left-[15px] top-8 h-[calc(100%-2rem)] w-px ${i < active ? 'bg-accent/60' : 'bg-line'}`} />
+              <span aria-hidden="true" className={`absolute left-[15px] top-8 h-[calc(100%-2rem)] w-px ${i < active ? 'bg-success' : 'bg-line-strong'}`} />
             )}
             <span
               aria-hidden="true"
               className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${
                 state === 'done' || (allDone && i === steps.length - 1)
-                  ? 'border-ok bg-ok text-bg'
+                  ? 'border-success bg-success text-surface'
                   : state === 'active'
-                    ? 'border-accent bg-accent/15 text-accent'
+                    ? 'border-transparent bg-brand text-on-brand'
                     : state === 'failed'
-                      ? 'border-bad bg-bad/15 text-bad'
-                      : 'border-line text-muted'
+                      ? 'border-danger bg-danger-soft text-danger'
+                      : 'border-line-strong text-subtle'
               }`}
             >
               {state === 'done' ? (
@@ -36,7 +36,7 @@ export function StatusSteps({ steps, active, failed }: { steps: StatusStep[]; ac
               ) : state === 'failed' ? (
                 <Icon name="close" className="h-4 w-4" />
               ) : (
-                <span className="text-xs font-bold">{i + 1}</span>
+                <span className="num text-caption font-semibold">{i + 1}</span>
               )}
             </span>
             <div className="pt-1">

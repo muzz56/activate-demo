@@ -28,18 +28,18 @@ export function DemoControls() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Demo controls"
-        className="fixed bottom-4 left-4 z-40 inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-full border border-warm/60 bg-bg/95 px-3.5 text-sm font-semibold text-warm shadow-lg shadow-black/40 backdrop-blur hover:bg-raised sm:px-4"
+        className="fixed bottom-4 left-4 z-40 inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-pill border border-line-strong bg-surface px-3.5 text-sm font-semibold text-ink shadow-2 transition-colors duration-fast hover:bg-raised sm:px-4"
       >
-        <Icon name="bolt" className="h-5 w-5 sm:h-4 sm:w-4" />
+        <Icon name="sliders" className="h-5 w-5 sm:h-4 sm:w-4" />
         <span className="hidden sm:inline">Demo controls</span>
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title="Demo controls">
         <div className="space-y-5">
           <p className="text-sm text-muted">Simulate the edge cases a real activation flow has to handle. Everything stays in this browser.</p>
           <div className="space-y-2">
-            <p className="font-semibold">Simulate expired session</p>
+            <p className="text-h3">Simulate an expired session</p>
             <p className="text-sm text-muted">Expires the saved quote. The next activation step sends you back to SIM choice with a notice.</p>
-            <button type="button" className="btn-ghost" onClick={expire} disabled={!flow.quote || !!flow.orderId}>
+            <button type="button" className="btn-secondary" onClick={expire} disabled={!flow.quote || !!flow.orderId}>
               Expire saved quote
             </button>
             {!flow.quote && <p className="text-xs text-muted">Choose a SIM option first to create a quote.</p>}
@@ -72,7 +72,7 @@ export function DemoControls() {
           <div className="border-t border-line pt-4">
             <button
               type="button"
-              className="btn-ghost"
+              className="btn-secondary"
               onClick={() => {
                 reset();
                 localStorage.removeItem(STORAGE_KEY);
@@ -84,7 +84,7 @@ export function DemoControls() {
               Reset the whole demo
             </button>
           </div>
-          <p role="status" className="text-sm text-ok">
+          <p role="status" className="text-sm text-success">
             {msg}
           </p>
         </div>

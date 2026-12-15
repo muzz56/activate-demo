@@ -1,0 +1,189 @@
+/* Nimbus Mobile brand tokens, v1.0. Copied verbatim from the shared Nimbus brand kit (nimbus-brand.md).
+   Dark is the default theme. Light applies with [data-theme="light"],
+   or with prefers-color-scheme: light when no data-theme is set. */
+
+:root {
+  /* Brand: Sunbreak yellow */
+  --nb-sun-50: #fff8e1;
+  --nb-sun-100: #ffedb3;
+  --nb-sun-200: #ffe07a;
+  --nb-sun-300: #ffd24a;
+  --nb-sun-400: #ffc42e; /* signature */
+  --nb-sun-500: #f2b100;
+  --nb-sun-600: #c98f00;
+  --nb-sun-700: #9a6b00;
+  --nb-sun-800: #6e4c00;
+  --nb-sun-900: #4a3300;
+
+  /* Neutrals: Storm (cool slate, hue ~222, tuned against the warm yellow) */
+  --nb-storm-0: #ffffff;
+  --nb-storm-50: #f4f5f7;
+  --nb-storm-100: #eceef2;
+  --nb-storm-150: #e1e4ea;
+  --nb-storm-200: #ccd1da;
+  --nb-storm-300: #a9b0be;
+  --nb-storm-400: #8b93a5;
+  --nb-storm-500: #6b7282;
+  --nb-storm-600: #4f5666;
+  --nb-storm-700: #343b4b;
+  --nb-storm-750: #262b37;
+  --nb-storm-800: #1b1f29;
+  --nb-storm-850: #13161d;
+  --nb-storm-900: #0b0d12;
+
+  /* Type */
+  --nb-font-display: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --nb-font-text: 'Instrument Sans Variable', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --nb-font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --nb-text-display: 700 2.5rem/1.1 var(--nb-font-display);   /* 40/44, tracking -0.03em */
+  --nb-text-title: 700 1.875rem/1.2 var(--nb-font-display);   /* 30/36, tracking -0.025em */
+  --nb-text-h2: 700 1.375rem/1.27 var(--nb-font-display);     /* 22/28, tracking -0.015em */
+  --nb-text-h3: 600 1.0625rem/1.41 var(--nb-font-text);       /* 17/24 */
+  --nb-text-body: 400 1rem/1.5 var(--nb-font-text);           /* 16/24 */
+  --nb-text-small: 400 0.875rem/1.43 var(--nb-font-text);     /* 14/20 */
+  --nb-text-caption: 500 0.75rem/1.33 var(--nb-font-text);    /* 12/16, tracking +0.01em */
+  --nb-text-amount: 700 2.75rem/1 var(--nb-font-display);     /* 44/44, tracking -0.035em, tabular */
+
+  /* Space (4px base) */
+  --nb-space-1: 4px;
+  --nb-space-2: 8px;
+  --nb-space-3: 12px;
+  --nb-space-4: 16px;
+  --nb-space-5: 20px;
+  --nb-space-6: 24px;
+  --nb-space-8: 32px;
+  --nb-space-10: 40px;
+  --nb-space-12: 48px;
+
+  /* Radius */
+  --nb-radius-xs: 6px;
+  --nb-radius-sm: 10px;
+  --nb-radius-md: 14px;
+  --nb-radius-lg: 20px;
+  --nb-radius-xl: 28px;
+  --nb-radius-pill: 999px;
+
+  /* Motion */
+  --nb-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --nb-ease-in-out: cubic-bezier(0.6, 0, 0.2, 1);
+  --nb-dur-fast: 120ms;
+  --nb-dur-base: 180ms;
+  --nb-dur-slow: 250ms;
+
+  /* Focus */
+  --nb-focus-ring: 0 0 0 2px var(--nb-bg), 0 0 0 4px var(--nb-focus);
+}
+
+/* Dark (default) */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --nb-bg: #0b0d12;
+  --nb-surface: #13161d;
+  --nb-raised: #1b1f29;
+  --nb-sunken: #08090d;
+  --nb-line: #262b37;
+  --nb-line-strong: #343b4b;
+  --nb-ink: #f4f5f7;
+  --nb-muted: #a2a8b7;
+  --nb-subtle: #7c8395;
+  --nb-brand: #ffc42e;
+  --nb-brand-pressed: #f2b100;
+  --nb-on-brand: #14161b;
+  --nb-brand-text: #ffc42e;
+  --nb-brand-soft: rgba(255, 196, 46, 0.12);
+  --nb-inverse: #f4f5f7;
+  --nb-on-inverse: #12151c;
+  --nb-success: #3ddc97;
+  --nb-success-soft: rgba(61, 220, 151, 0.12);
+  --nb-warning: #ff9f43;
+  --nb-warning-soft: rgba(255, 159, 67, 0.12);
+  --nb-danger: #ff6b6b;
+  --nb-danger-soft: rgba(255, 107, 107, 0.12);
+  --nb-info: #5cb8ff;
+  --nb-info-soft: rgba(92, 184, 255, 0.12);
+  --nb-focus: #ffc42e;
+  --nb-scrim: rgba(4, 5, 8, 0.64);
+  --nb-shadow-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  --nb-shadow-2: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --nb-shadow-3: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+/* Light */
+[data-theme='light'] {
+  color-scheme: light;
+  --nb-bg: #f4f5f7;
+  --nb-surface: #ffffff;
+  --nb-raised: #eceef2;
+  --nb-sunken: #e8eaef;
+  --nb-line: #e1e4ea;
+  --nb-line-strong: #ccd1da;
+  --nb-ink: #12151c;
+  --nb-muted: #4f5666;
+  --nb-subtle: #646b7a;
+  --nb-brand: #ffc42e;
+  --nb-brand-pressed: #f2b100;
+  --nb-on-brand: #14161b;
+  --nb-brand-text: #8a5d00;
+  --nb-brand-soft: #fff3cc;
+  --nb-inverse: #12151c;
+  --nb-on-inverse: #f4f5f7;
+  --nb-success: #0b7f4e;
+  --nb-success-soft: #ecf8f2;
+  --nb-warning: #b45309;
+  --nb-warning-soft: #fef5ea;
+  --nb-danger: #c92a2a;
+  --nb-danger-soft: #fdeaea;
+  --nb-info: #0b6bcb;
+  --nb-info-soft: #e5f1fc;
+  --nb-focus: #12151c;
+  --nb-scrim: rgba(18, 21, 28, 0.4);
+  --nb-shadow-1: 0 1px 2px rgba(18, 21, 28, 0.06), 0 1px 1px rgba(18, 21, 28, 0.04);
+  --nb-shadow-2: 0 6px 16px rgba(18, 21, 28, 0.08), 0 2px 4px rgba(18, 21, 28, 0.04);
+  --nb-shadow-3: 0 24px 56px rgba(18, 21, 28, 0.18);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --nb-bg: #f4f5f7;
+    --nb-surface: #ffffff;
+    --nb-raised: #eceef2;
+    --nb-sunken: #e8eaef;
+    --nb-line: #e1e4ea;
+    --nb-line-strong: #ccd1da;
+    --nb-ink: #12151c;
+    --nb-muted: #4f5666;
+    --nb-subtle: #646b7a;
+    --nb-brand-text: #8a5d00;
+    --nb-brand-soft: #fff3cc;
+    --nb-inverse: #12151c;
+    --nb-on-inverse: #f4f5f7;
+    --nb-success: #0b7f4e;
+    --nb-success-soft: #ecf8f2;
+    --nb-warning: #b45309;
+    --nb-warning-soft: #fef5ea;
+    --nb-danger: #c92a2a;
+    --nb-danger-soft: #fdeaea;
+    --nb-info: #0b6bcb;
+    --nb-info-soft: #e5f1fc;
+    --nb-focus: #12151c;
+    --nb-scrim: rgba(18, 21, 28, 0.4);
+    --nb-shadow-1: 0 1px 2px rgba(18, 21, 28, 0.06), 0 1px 1px rgba(18, 21, 28, 0.04);
+    --nb-shadow-2: 0 6px 16px rgba(18, 21, 28, 0.08), 0 2px 4px rgba(18, 21, 28, 0.04);
+    --nb-shadow-3: 0 24px 56px rgba(18, 21, 28, 0.18);
+  }
+}
+
+.nb-num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --nb-dur-fast: 0ms;
+    --nb-dur-base: 0ms;
+    --nb-dur-slow: 0ms;
+  }
+}

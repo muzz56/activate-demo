@@ -6,7 +6,7 @@ export function QrCode({ value, label }: { value: string; label: string }) {
   const [svg, setSvg] = useState('');
   useEffect(() => {
     let alive = true;
-    QRCode.toString(value, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#121433', light: '#ffffff' } })
+    QRCode.toString(value, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#12151C', light: '#ffffff' } })
       .then((out) => alive && setSvg(out))
       .catch(() => alive && setSvg(''));
     return () => {
@@ -17,7 +17,7 @@ export function QrCode({ value, label }: { value: string; label: string }) {
     <div
       role="img"
       aria-label={label}
-      className="aspect-square w-full max-w-[220px] overflow-hidden rounded-xl bg-white p-2 [&>svg]:h-full [&>svg]:w-full"
+      className="aspect-square w-full max-w-[220px] overflow-hidden rounded-md border border-line bg-white p-2 [&>svg]:h-full [&>svg]:w-full"
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   );

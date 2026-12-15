@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Icon } from './ui';
 
 export interface StepperItem {
   id: string;
@@ -10,30 +9,26 @@ export interface StepperItem {
   to: string;
 }
 
-/** Progress steps. Finished steps link back; locked ones are announced as such. */
+/** Segmented progress. Finished steps link back; locked ones are announced as such. */
 export function Stepper({ items, current, label }: { items: StepperItem[]; current: string; label: string }) {
   const currentIdx = Math.max(0, items.findIndex((s) => s.id === current));
   return (
     <nav aria-label={label}>
-      <p className="mb-2 text-sm text-muted sm:hidden">
-        Step {currentIdx + 1} of {items.length}: <span className="font-semibold text-ink">{items[currentIdx]?.title}</span>
+      <p className="mb-3 text-sm text-muted md:hidden" aria-hidden="true">
+        <span className="num">
+          Step {currentIdx + 1} of {items.length}
+        </span>
+        <span className="mx-1.5 text-subtle">·</span>
+        <span className="font-semibold text-ink">{items[currentIdx]?.label}</span>
       </p>
-      <ol className="flex items-center gap-1.5 sm:gap-2">
+      <ol className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map((step, i) => {
           const isCurrent = step.id === current;
-          const dot = (
-            <span
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition-colors ${
-                isCurrent ? 'border-accent bg-accent text-bg' : step.done ? 'border-accent/60 bg-accent/15 text-accent' : 'border-line text-muted'
-              }`}
-            >
-              {step.done && !isCurrent ? <Icon name="check" className="h-4 w-4" /> : i + 1}
-            </span>
-          );
+          const filled = isCurrent || step.done || i < currentIdx;
           const content = (
-            <span aria-hidden="true" className="flex items-center gap-2">
-              {dot}
-              <span className={`hidden whitespace-nowrap text-sm font-semibold md:inline ${isCurrent ? 'text-ink' : 'text-muted'}`}>{step.label}</span>
+            <span aria-hidden="true" className="block">
+              <span className={`block h-1 rounded-full transition-colors duration-base ${filled ? 'bg-brand' : 'bg-line-strong'}`} />
+              <span className={`mt-2 hidden truncate text-sm md:block ${isCurrent ? 'font-semibold text-ink' : step.done ? 'text-muted' : 'text-subtle'}`}>{step.label}</span>
             </span>
           );
           const status = isCurrent ? ' (current step)' : step.done ? ' (done)' : step.reachable ? '' : ' (locked)';
@@ -44,19 +39,18 @@ export function Stepper({ items, current, label }: { items: StepperItem[]; curre
             </span>
           );
           return (
-            <li key={step.id} className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2 last:flex-none">
+            <li key={step.id} className="min-w-0">
               {step.reachable && !isCurrent ? (
-                <Link to={step.to} className="flex items-center gap-2 rounded-full pr-1 hover:text-ink">
+                <Link to={step.to} className="block rounded-xs py-1 transition-opacity duration-fast hover:opacity-80">
                   {content}
                   {sr}
                 </Link>
               ) : (
-                <span className="flex items-center gap-2" aria-current={isCurrent ? 'step' : undefined}>
+                <span className="block py-1" aria-current={isCurrent ? 'step' : undefined}>
                   {content}
                   {sr}
                 </span>
               )}
-              {i < items.length - 1 && <span aria-hidden="true" className={`h-px min-w-2 flex-1 ${step.done ? 'bg-accent/50' : 'bg-line'}`} />}
             </li>
           );
         })}

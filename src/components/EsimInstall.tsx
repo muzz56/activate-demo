@@ -56,14 +56,14 @@ export function EsimInstall({
       {showQr && (
         <div className="mx-auto w-full max-w-[200px]">
           <QrCode value={activationCode} label="QR code for your Nimbus eSIM profile" />
-          <p className="mt-2 text-center text-xs text-muted">Or scan with the phone's camera</p>
+          <p className="mt-2 text-center text-caption text-muted">Or scan with the phone's camera</p>
         </div>
       )}
       <div className="min-w-0">
         {showQr && (
           <div className="mb-4">
-            <p className="text-xs font-semibold text-muted">Manual activation code</p>
-            <code className="mt-1 block break-all rounded-lg bg-bg px-3 py-2 font-mono text-xs text-sky">{activationCode}</code>
+            <p className="text-caption text-muted">Manual activation code</p>
+            <code className="mt-1 block break-all rounded-sm bg-sunken px-3 py-2.5 font-mono text-caption text-ink">{activationCode}</code>
           </div>
         )}
         <div aria-live="polite">
@@ -80,12 +80,12 @@ export function EsimInstall({
             </div>
           )}
           {status === 'installed' && (
-            <div className="flex items-center gap-3 rounded-xl border border-ok/40 bg-ok/10 p-3.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ok text-bg motion-safe:animate-pop">
-                <Icon name="check" className="h-6 w-6" />
+            <div className="flex items-center gap-3 rounded-md bg-success-soft p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-success text-surface motion-safe:animate-enter">
+                <Icon name="check" className="h-5 w-5" />
               </span>
               <div>
-                <p className="font-bold">{doneTitle}</p>
+                <p className="font-semibold">{doneTitle}</p>
                 <p className="text-sm text-muted">{doneBody}</p>
               </div>
             </div>

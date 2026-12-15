@@ -4,15 +4,32 @@ import { useStore, STORAGE_KEY } from '../store/useStore';
 import { Dialog } from './Dialog';
 import { Icon } from './ui';
 import { Logo } from './Logo';
+import { useTheme } from '../theme/theme';
 
 export function TestModeRibbon() {
   return (
-    <aside aria-label="Test mode notice" className="bg-warm text-bg">
-      <p className="mx-auto flex max-w-6xl items-center justify-center gap-2 px-4 py-1.5 text-center text-xs font-bold tracking-wide sm:text-[13px]">
-        <span className="rounded bg-bg px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-widest text-warm">Test mode</span>
-        <span>Demo only: fictional carrier, fake data, no real payments.</span>
+    <aside aria-label="Test mode notice" className="border-b border-line bg-sunken">
+      <p className="mx-auto flex max-w-6xl items-center gap-2 px-5 py-2 text-caption text-muted sm:px-6">
+        <span className="badge shrink-0 whitespace-nowrap bg-warning-soft font-semibold text-warning">Test mode</span>
+        <span>Demo only. Fictional carrier, fake data, no real payments.</span>
       </p>
     </aside>
+  );
+}
+
+function ThemeToggle() {
+  const { theme, toggle } = useTheme();
+  const next = theme === 'light' ? 'dark' : 'light';
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      className="inline-flex h-11 w-11 items-center justify-center rounded-pill text-muted transition-colors duration-fast hover:bg-raised hover:text-ink"
+      aria-label={`Switch to ${next} theme`}
+      title={`Switch to ${next} theme`}
+    >
+      <Icon name={theme === 'light' ? 'moon' : 'sun'} className="h-5 w-5" />
+    </button>
   );
 }
 
@@ -30,22 +47,25 @@ export function Header() {
   };
 
   return (
-    <header className="border-b border-line/70 bg-bg/70 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5 rounded-lg" aria-label="Nimbus Mobile, home">
+    <header className="border-b border-line bg-bg">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5 sm:px-6">
+        <Link to="/" className="flex h-11 items-center rounded-xs text-ink" aria-label="Nimbus Mobile, home">
           <Logo />
-          <span className="whitespace-nowrap text-lg font-extrabold tracking-tight">
-            Nimbus<span className="hidden text-accent xs:inline"> Mobile</span>
-          </span>
         </Link>
-        <nav aria-label="Demo" className="flex items-center gap-1 sm:gap-2">
+        <nav aria-label="Demo" className="flex items-center gap-1">
           {hasAccount && (
-            <Link to="/account" className="btn-quiet whitespace-nowrap">
+            <Link to="/account" className="hidden h-11 items-center rounded-pill px-4 text-[15px] font-semibold text-ink transition-colors duration-fast hover:bg-raised xs:inline-flex">
               My account
             </Link>
           )}
-          <button type="button" onClick={() => setConfirm(true)} className="btn-ghost min-h-[40px] whitespace-nowrap px-3 py-1.5 text-sm" aria-label="Reset demo">
-            <Icon name="refresh" className="h-4 w-4" />
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => setConfirm(true)}
+            className="inline-flex h-11 items-center gap-2 rounded-pill px-3 text-[15px] font-semibold text-muted transition-colors duration-fast hover:bg-raised hover:text-ink sm:px-4"
+            aria-label="Reset demo"
+          >
+            <Icon name="reset" className="h-[18px] w-[18px]" />
             <span className="hidden sm:inline">Reset demo</span>
           </button>
         </nav>

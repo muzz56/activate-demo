@@ -71,7 +71,7 @@ export const useStore = create<State & Actions>()(
     }),
     {
       name: STORAGE_KEY,
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => localStorage),
       // Older saved shapes are simply discarded.
       migrate: () => initialState as State & Actions,
@@ -158,7 +158,7 @@ export function resumeProblem(s: State): string | null {
   if (f.orderId || !f.sim.option) return null;
   const blocker = simBlocker(f.sim.option, f.planId, s.dev);
   if (blocker) return `The SIM option you picked is no longer available. ${blocker}`;
-  if (quoteExpired(s)) return 'Your saved quote expired, so prices may have changed. Please confirm your SIM choice again.';
+  if (quoteExpired(s)) return 'Your saved quote expired, so prices may have changed. Choose your SIM again to carry on.';
   return null;
 }
 

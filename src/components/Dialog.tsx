@@ -53,20 +53,20 @@ export function Dialog({
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className={`m-auto w-[calc(100%-1.5rem)] ${wide ? 'max-w-3xl' : 'max-w-md'} rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl shadow-black/50 backdrop:bg-transparent open:motion-safe:animate-rise`}
+      className={`m-auto w-[calc(100%-1.5rem)] ${wide ? 'max-w-3xl' : 'max-w-md'} rounded-xl border border-line bg-surface p-0 text-ink shadow-3 backdrop:bg-transparent open:motion-safe:animate-enter`}
     >
       {open && (
         <div className="flex max-h-[85vh] flex-col">
-          <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
-            <h2 id={titleId} className="text-lg font-bold">
+          <div className="flex items-start justify-between gap-4 px-6 pb-2 pt-5">
+            <h2 id={titleId} className="pt-1.5 text-h2">
               {title}
             </h2>
-            <button type="button" onClick={onClose} className="-m-1 rounded-lg p-1.5 text-muted hover:bg-raised hover:text-ink" aria-label="Close dialog">
+            <button type="button" onClick={onClose} className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-pill text-muted transition-colors duration-fast hover:bg-raised hover:text-ink" aria-label="Close dialog">
               <Icon name="close" />
             </button>
           </div>
-          <div className="overflow-y-auto px-5 py-4">{children}</div>
-          {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4">{footer}</div>}
+          <div className="overflow-y-auto px-6 pb-5 pt-2">{children}</div>
+          {footer && <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line px-6 py-4">{footer}</div>}
         </div>
       )}
     </dialog>

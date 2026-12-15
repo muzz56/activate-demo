@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../../store/useStore';
 import { Dialog } from '../../components/Dialog';
-import { Icon, Spinner, Toggle } from '../../components/ui';
+import { Amount, Icon, Spinner, Toggle } from '../../components/ui';
 import { planById } from '../../data/catalog';
 import { money, shortDate } from '../../lib/format';
 import { round2, withTax } from '../../lib/pricing';
@@ -27,7 +27,7 @@ export function BillingPage() {
     await latency(400, 800);
     updateAccount((a) => ({ ...a, autopay: next }));
     setAutopayBusy(false);
-    flash(next ? 'Auto-pay is on.' : 'Auto-pay is off. We will remind you before renewal.');
+    flash(next ? 'Auto-pay is on.' : "Auto-pay is off. We'll remind you before renewal.");
   };
 
   return (
@@ -38,10 +38,10 @@ export function BillingPage() {
 
       <div className="grid gap-6 md:grid-cols-2">
         <section aria-labelledby="b-funds" className="panel p-5 sm:p-6">
-          <h2 id="b-funds" className="text-lg font-bold">
+          <h2 id="b-funds" className="text-h3">
             Available funds
           </h2>
-          <p className="mt-2 text-4xl font-extrabold tracking-tight">{money(account.balance)}</p>
+          <p className="mt-2"><Amount value={account.balance} size="lg" /></p>
           <p className="text-sm text-muted">Applied to your bill before your card is charged.</p>
           <button type="button" className="btn-primary mt-4" onClick={() => setFundsOpen(true)}>
             <Icon name="plus" className="h-4 w-4" />
@@ -50,34 +50,36 @@ export function BillingPage() {
         </section>
 
         <section aria-labelledby="b-bill" className="panel p-5 sm:p-6">
-          <h2 id="b-bill" className="text-lg font-bold">
+          <h2 id="b-bill" className="text-h3">
             Upcoming bill
           </h2>
           <p className="text-sm text-muted">Due {bill.renewLabel}</p>
           <dl className="mt-3 space-y-1.5 text-sm">
             {bill.lines.map((l) => (
               <div key={l.label} className="flex justify-between gap-3">
-                <dt className={l.amount < 0 ? 'text-ok' : ''}>{l.label}</dt>
-                <dd className={`font-mono ${l.amount < 0 ? 'text-ok' : ''}`}>{l.amount < 0 ? `−${money(-l.amount)}` : money(l.amount)}</dd>
+                <dt className={l.amount < 0 ? 'text-success' : ''}>{l.label}</dt>
+                <dd className={`num ${l.amount < 0 ? 'text-success' : ''}`}>{l.amount < 0 ? `−${money(-l.amount)}` : money(l.amount)}</dd>
               </div>
             ))}
             <div className="flex justify-between text-muted">
               <dt>Tax (7%)</dt>
-              <dd className="font-mono">{money(bill.tax)}</dd>
+              <dd className="num">{money(bill.tax)}</dd>
             </div>
             {bill.fromBalance > 0 && (
-              <div className="flex justify-between text-ok">
+              <div className="flex justify-between text-success">
                 <dt>From your balance</dt>
-                <dd className="font-mono">−{money(bill.fromBalance)}</dd>
+                <dd className="num">−{money(bill.fromBalance)}</dd>
               </div>
             )}
-            <div className="flex justify-between border-t border-line pt-2 text-base font-bold">
-              <dt>Amount due</dt>
-              <dd className="font-mono">{money(bill.due)}</dd>
+            <div className="flex items-end justify-between border-t border-line pt-3">
+              <dt className="pb-1 font-semibold">Amount due</dt>
+              <dd>
+                <Amount value={bill.due} size="sm" />
+              </dd>
             </div>
           </dl>
-          {pending && <p className="mt-2 text-xs text-muted">Switching to {pending.name} at renewal.</p>}
-          <button type="button" className="btn-ghost mt-4" onClick={() => setPlanOpen(true)}>
+          {pending && <p className="mt-2 text-caption text-muted">Switching to {pending.name} at renewal.</p>}
+          <button type="button" className="btn-secondary mt-4" onClick={() => setPlanOpen(true)}>
             Change plan
           </button>
         </section>
@@ -86,7 +88,7 @@ export function BillingPage() {
       <section aria-labelledby="b-auto" className="panel p-5 sm:p-6">
         <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div className="max-w-md">
-            <h2 id="b-auto" className="text-lg font-bold">
+            <h2 id="b-auto" className="text-h3">
               Auto-pay
             </h2>
             <p className="mt-1 text-sm text-muted">Never worry about future payments. We renew your plan on time with your card on file, after using any available funds.</p>
@@ -99,14 +101,14 @@ export function BillingPage() {
               label="Auto-pay"
               description={account.autopay ? `Next: ${money(bill.due)} on ${bill.renewLabel}` : 'Off: pay manually before renewal'}
             />
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-bg/40 p-3">
+            <div className="flex items-center justify-between gap-3 rounded-md bg-sunken py-2 pl-3 pr-2">
               <div className="flex items-center gap-3">
-                <span className="flex h-9 w-12 items-center justify-center rounded-lg bg-raised font-mono text-[11px] font-bold uppercase">
-                  {account.card.brand === 'mastercard' ? 'MC' : account.card.brand}
+                <span className="flex h-9 w-12 items-center justify-center rounded-xs border border-line-strong bg-surface text-muted">
+                  <Icon name="card" className="h-5 w-5" />
                 </span>
                 <div>
                   <p className="text-sm font-semibold">{cardLabel(account)}</p>
-                  <p className="text-xs text-muted">Expires {account.card.expiry.replace(/\s/g, '')}</p>
+                  <p className="num text-caption text-muted">Expires {account.card.expiry.replace(/\s/g, '')}</p>
                 </div>
               </div>
               <button type="button" className="btn-quiet" onClick={() => setCardOpen(true)}>
@@ -118,13 +120,13 @@ export function BillingPage() {
       </section>
 
       <section aria-labelledby="b-hist" className="panel p-5 sm:p-6">
-        <h2 id="b-hist" className="text-lg font-bold">
+        <h2 id="b-hist" className="text-h3">
           Payment history
         </h2>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-sm">
             <caption className="sr-only">Payments and credits, newest first</caption>
-            <thead className="text-muted">
+            <thead className="text-caption text-muted">
               <tr className="border-b border-line">
                 <th scope="col" className="py-2 pr-3 font-semibold">Date</th>
                 <th scope="col" className="py-2 pr-3 font-semibold">Description</th>
@@ -134,14 +136,14 @@ export function BillingPage() {
             </thead>
             <tbody>
               {paged.rows.map((t) => (
-                <tr key={t.id} className="border-b border-line/60 last:border-0">
-                  <td className="whitespace-nowrap py-2.5 pr-3">{shortDate(t.date)}</td>
-                  <td className="py-2.5 pr-3">
-                    {t.description}
-                    <span className="block font-mono text-[11px] text-muted">{t.id}</span>
+                <tr key={t.id} className="border-b border-line last:border-0">
+                  <td className="whitespace-nowrap py-3 pr-3 text-muted">{shortDate(t.date)}</td>
+                  <td className="py-3 pr-3">
+                    <span className="font-medium">{t.description}</span>
+                    <span className="block num text-caption text-subtle">{t.id}</span>
                   </td>
-                  <td className="py-2.5 pr-3 text-muted">{t.method}</td>
-                  <td className={`py-2.5 text-right font-mono ${t.amount < 0 ? 'text-ok' : ''}`}>{t.amount < 0 ? `+${money(-t.amount)}` : money(t.amount)}</td>
+                  <td className="py-3 pr-3 text-muted">{t.method}</td>
+                  <td className={`py-3 text-right num font-medium ${t.amount < 0 ? 'text-success' : ''}`}>{t.amount < 0 ? `+${money(-t.amount)}` : money(t.amount)}</td>
                 </tr>
               ))}
             </tbody>
@@ -193,7 +195,7 @@ function AddFundsDialog({ open, onClose, onDone }: { open: boolean; onClose: () 
           {[10, 25, 50].map((v) => (
             <label key={v} className="choice items-center px-3 py-3">
               <input type="radio" name="funds" className="sr-only" checked={amount === v} onChange={() => setAmount(v)} />
-              <span className="font-mono text-lg font-semibold">{money(v).replace('.00', '')}</span>
+              <span className="num text-lg font-semibold">{money(v).replace('.00', '')}</span>
             </label>
           ))}
         </div>

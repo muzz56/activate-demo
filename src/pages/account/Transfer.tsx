@@ -31,7 +31,7 @@ export function validateTransfer(kind: TransferKind, f: FormState): Errors {
   if (kind === 'mobile' && !/^\d{4,6}$/.test(f.pin)) e.pin = 'Your transfer PIN is 4 to 6 digits.';
   if (kind === 'landline' && f.pin && !/^\d{4,6}$/.test(f.pin)) e.pin = 'If your provider gave you a PIN, it is 4 to 6 digits.';
   if (f.holderName.trim().length < 2) e.holderName = 'Enter the name on the account.';
-  if (!f.consent) e.consent = 'Please confirm you own this number.';
+  if (!f.consent) e.consent = 'Confirm that you own this number.';
   return e;
 }
 
@@ -120,7 +120,7 @@ export function TransferPage() {
         <TransferStatusCard t={active} />
       ) : (
         <form className="panel p-5 sm:p-6" onSubmit={submit} noValidate>
-          <div role="radiogroup" aria-label="Number type" className="inline-flex rounded-xl border border-line bg-bg/60 p-1">
+          <div role="radiogroup" aria-label="Number type" className="seg">
             {(['mobile', 'landline'] as const).map((k) => (
               <button
                 key={k}
@@ -131,7 +131,7 @@ export function TransferPage() {
                   setKind(k);
                   setErrors({});
                 }}
-                className={`rounded-lg px-3.5 py-2 text-sm font-semibold ${kind === k ? 'bg-accent text-bg' : 'text-muted hover:text-ink'}`}
+                className="seg-item"
               >
                 {k === 'mobile' ? 'Mobile number' : 'Home landline'}
               </button>
@@ -178,7 +178,7 @@ export function TransferPage() {
           </div>
           <div className="mt-4">
             <label className="flex items-start gap-3 text-sm">
-              <input id="tr-consent" type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-accent" checked={form.consent} aria-invalid={errors.consent ? true : undefined} aria-describedby={errors.consent ? 'tr-consent-error' : undefined} onChange={(e) => set('consent', e.target.checked)} />
+              <input id="tr-consent" type="checkbox" className="check mt-0.5" checked={form.consent} aria-invalid={errors.consent ? true : undefined} aria-describedby={errors.consent ? 'tr-consent-error' : undefined} onChange={(e) => set('consent', e.target.checked)} />
               <span>I own this number and ask Nimbus to move it from my previous provider.</span>
             </label>
             {errors.consent && (
@@ -217,20 +217,20 @@ export function TransferPage() {
 
       {account.transfers.length > 0 && (
         <section aria-labelledby="tr-hist" className="panel p-5 sm:p-6">
-          <h2 id="tr-hist" className="text-lg font-bold">
+          <h2 id="tr-hist" className="text-h3">
             Transfer requests
           </h2>
           <ul className="mt-3 divide-y divide-line">
             {[...account.transfers].reverse().map((t) => (
               <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                 <span>
-                  <span className="font-mono font-semibold">{formatPhone(t.number)}</span>
+                  <span className="num font-semibold">{formatPhone(t.number)}</span>
                   <span className="text-muted">
                     {' '}
                     · {t.kind} from {t.provider} · {shortDate(t.createdAt)}
                   </span>
                 </span>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-bold uppercase ${t.status === 'complete' ? 'bg-ok/15 text-ok' : t.status === 'failed' ? 'bg-bad/15 text-bad' : 'bg-accent/15 text-accent'}`}>{t.status}</span>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${t.status === 'complete' ? 'bg-success-soft text-success' : t.status === 'failed' ? 'bg-danger-soft text-danger' : 'bg-brand-soft text-brand-text'}`}>{t.status}</span>
               </li>
             ))}
           </ul>
@@ -260,7 +260,7 @@ function TransferStatusCard({ t }: { t: Transfer }) {
         ];
   return (
     <section aria-labelledby="tr-status" className="panel p-5 sm:p-6">
-      <h2 id="tr-status" className="text-lg font-bold">
+      <h2 id="tr-status" className="text-h3">
         {t.kind === 'mobile' ? 'Mobile' : 'Landline'} transfer in progress
       </h2>
       <div className="mt-4" aria-live="polite">

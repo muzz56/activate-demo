@@ -30,14 +30,14 @@ export function OrdersPage() {
             const d = deviceById(o.deviceId)!;
             return (
               <li key={o.id}>
-                <Link to={`/account/orders/${o.id}`} className="panel flex flex-wrap items-center justify-between gap-3 p-4 hover:border-accent/60">
+                <Link to={`/account/orders/${o.id}`} className="panel flex flex-wrap items-center justify-between gap-3 p-4 hover:border-selected">
                   <span>
                     <span className="block font-bold">{d.name}</span>
                     <span className="block text-sm text-muted">
                       {o.id} · {shortDate(o.placedAt)}
                     </span>
                   </span>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold uppercase ${o.stage === 3 ? 'bg-ok/15 text-ok' : 'bg-accent/15 text-accent'}`}>{stageLabel(o)}</span>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${o.stage === 3 ? 'bg-success-soft text-success' : 'bg-brand-soft text-brand-text'}`}>{stageLabel(o)}</span>
                 </Link>
               </li>
             );
@@ -114,7 +114,7 @@ export function OrderTracker() {
       <SectionHeader title={`Order ${order.id}`} intro={`${device.name} · ${color?.name}, ${storageLabel(order.storageGb)}`} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section aria-labelledby="ot-status" className="panel p-5 sm:p-6">
-          <h2 id="ot-status" className="mb-4 text-lg font-bold">
+          <h2 id="ot-status" className="mb-4 text-h3">
             Order status
           </h2>
           <div aria-live="polite">
@@ -150,7 +150,7 @@ export function OrderTracker() {
             {order.tradeIn && (
               <div>
                 <dt className="text-muted">Trade-in credit</dt>
-                <dd className="font-semibold text-ok">{money(order.tradeIn.credit)}</dd>
+                <dd className="font-semibold text-success">{money(order.tradeIn.credit)}</dd>
               </div>
             )}
             <div>

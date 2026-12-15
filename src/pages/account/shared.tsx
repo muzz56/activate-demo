@@ -9,7 +9,7 @@ import { brandName } from '../../lib/cards';
 import { Dialog } from '../../components/Dialog';
 import { PlanCard } from '../../components/PlanCard';
 import { CardFields, tokenize, useCardForm } from '../../components/CardFields';
-import { Icon, Notice, Spinner } from '../../components/ui';
+import { Amount, Icon, Notice, Spinner, type IconName } from '../../components/ui';
 import { PageTitle } from '../../components/PageTitle';
 
 const DAY = 86400000;
@@ -113,10 +113,10 @@ export function savingsTip(a: Account) {
 
 export function SectionHeader({ title, intro, action }: { title: string; intro?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <PageTitle docTitle={title}>{title}</PageTitle>
-        {intro && <p className="mt-1 max-w-2xl text-muted">{intro}</p>}
+        {intro && <p className="mt-1 max-w-[34rem] text-muted">{intro}</p>}
       </div>
       {action}
     </div>
@@ -129,14 +129,14 @@ export function Pagination({ page, pages, total, perPage, onPage, label }: { pag
   const to = Math.min(total, page * perPage);
   return (
     <nav aria-label={label} className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-      <p className="text-muted" aria-live="polite">
+      <p className="num text-muted" aria-live="polite">
         Showing {from}–{to} of {total}
       </p>
       <div className="flex flex-wrap items-center gap-1">
         <span className="sr-only">
           Page {page} of {pages}
         </span>
-        <button type="button" className="btn-ghost min-h-[38px] px-3 py-1" onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="Previous page">
+        <button type="button" className="btn h-11 w-11 px-0 text-muted hover:bg-raised hover:text-ink" onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="Previous page">
           <Icon name="arrowLeft" className="h-4 w-4" />
         </button>
         {Array.from({ length: pages }, (_, i) => i + 1)
@@ -148,12 +148,12 @@ export function Pagination({ page, pages, total, perPage, onPage, label }: { pag
             onClick={() => onPage(p)}
             aria-current={p === page ? 'page' : undefined}
             aria-label={`Page ${p}`}
-            className={`min-h-[38px] min-w-[38px] rounded-lg text-sm font-semibold ${p === page ? 'bg-accent text-bg' : 'text-muted hover:bg-raised hover:text-ink'}`}
+            className={`num h-11 min-w-[44px] rounded-pill text-sm font-semibold transition-colors duration-fast ${p === page ? 'bg-brand text-on-brand' : 'text-muted hover:bg-raised hover:text-ink'}`}
           >
             {p}
           </button>
         ))}
-        <button type="button" className="btn-ghost min-h-[38px] px-3 py-1" onClick={() => onPage(page + 1)} disabled={page >= pages} aria-label="Next page">
+        <button type="button" className="btn h-11 w-11 px-0 text-muted hover:bg-raised hover:text-ink" onClick={() => onPage(page + 1)} disabled={page >= pages} aria-label="Next page">
           <Icon name="arrowRight" className="h-4 w-4" />
         </button>
       </div>
@@ -191,32 +191,62 @@ export function StatusBanner({ account, onPay, busy }: { account: Account; onPay
   const bill = upcomingBill(account);
   const tone = account.status === 'active' ? 'ok' : account.status === 'payment_due' ? 'warm' : 'bad';
   const label = { active: 'Active', payment_due: 'Payment due', suspended: 'Suspended' }[account.status];
-  const toneCls = { ok: 'bg-ok/15 text-ok', warm: 'bg-warm/15 text-warm', bad: 'bg-bad/15 text-bad' }[tone];
+  const toneCls = { ok: 'bg-success-soft text-success', warm: 'bg-warning-soft text-warning', bad: 'bg-danger-soft text-danger' }[tone];
+  const facts = [
+    { k: plan.trialDays ? 'Trial ends' : 'Renews', v: bill.renew.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), sub: `in ${bill.left} days` },
+    { k: 'Data', v: plan.dataGb ? `${plan.dataGb} GB` : 'Unlimited', sub: `${plan.hotspotGb ? `${plan.hotspotGb} GB hotspot` : 'No hotspot'}` },
+    { k: 'Network', v: plan.network, sub: plan.speed },
+  ];
   return (
-    <section aria-labelledby="plan-banner" className="panel relative overflow-hidden p-5 sm:p-6">
-      <div aria-hidden="true" className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-accent/10 blur-2xl" />
-      <div className="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <section aria-labelledby="plan-banner" className="panel overflow-hidden p-0">
+      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 id="plan-banner" className="text-xl font-extrabold">
+            <h2 id="plan-banner" className="text-h2">
               {plan.name} plan
             </h2>
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide ${toneCls}`}>{label}</span>
+            <span className={`badge font-semibold ${toneCls}`}>{label}</span>
           </div>
-          <p className="mt-1 text-sm text-muted">
-            {plan.trialDays ? `Free trial · ends ${bill.renewLabel}` : `${money(plan.price)}/mo · renews ${bill.renewLabel} (${bill.left} days)`} · {plan.dataGb ? `${plan.dataGb} GB` : 'Unlimited'} ·{' '}
-            {plan.speed}
-          </p>
-          {account.status === 'payment_due' && <p className="mt-2 text-sm">Your renewal of {money(bill.due)} is due. Pay now to avoid a pause in service.</p>}
-          {account.status === 'suspended' && <p className="mt-2 text-sm">Service is paused because a payment failed. Pay {money(bill.due)} to restore it right away.</p>}
+          <p className="mt-1 text-sm text-muted">{plan.tagline}</p>
         </div>
-        {account.status !== 'active' && (
+        <div className="sm:text-right">
+          {plan.trialDays ? (
+            <p className="font-display text-[22px] font-bold leading-7">Free</p>
+          ) : (
+            <Amount value={plan.price} per="/mo" size="sm" />
+          )}
+          {account.pendingPlanId && <p className="text-caption text-muted">Switching to {planById(account.pendingPlanId)?.name} on {bill.renewLabel}</p>}
+        </div>
+      </div>
+      <dl className="grid grid-cols-3 divide-x divide-line border-t border-line">
+        {facts.map((f) => (
+          <div key={f.k} className="min-w-0 px-3 py-3.5 xs:px-4 sm:px-6">
+            <dt className="text-caption text-muted">{f.k}</dt>
+            <dd className="num mt-0.5 font-semibold">{f.v}</dd>
+            <dd className="num text-caption text-subtle">{f.sub}</dd>
+          </div>
+        ))}
+      </dl>
+      {account.status !== 'active' && (
+        <div className={`flex flex-col gap-3 border-t border-line p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 ${tone === 'warm' ? 'bg-warning-soft' : 'bg-danger-soft'}`}>
+          <p className="flex items-start gap-2.5 text-sm">
+            <Icon name="alert" className={`mt-0.5 h-4 w-4 shrink-0 ${tone === 'warm' ? 'text-warning' : 'text-danger'}`} />
+            {account.status === 'payment_due' ? (
+              <span>
+                <span className="font-semibold">Your {money(bill.due)} renewal is due.</span> Pay now so your service doesn't pause.
+              </span>
+            ) : (
+              <span>
+                <span className="font-semibold">Service is paused because a payment failed.</span> Pay {money(bill.due)} to turn it back on right away.
+              </span>
+            )}
+          </p>
           <button type="button" className="btn-primary shrink-0" onClick={onPay} disabled={busy}>
             {busy && <Spinner />}
             Pay {money(bill.due)} now
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -262,7 +292,7 @@ export function PlanDialog({ open, onClose, initial, onDone }: { open: boolean; 
     await latency();
     if (upgrade) {
       updateAccount((a) => ({ ...a, planId: choice, pendingPlanId: null, transactions: [...a.transactions, txn(`Change to ${next.name} (prorated)`, withTax(prorated), cardLabel(a), 'CH-')] }));
-      onDone(`You are on ${next.name} now. Charged ${money(withTax(prorated))} for the rest of this cycle.`);
+      onDone(`You're on ${next.name} now. Charged ${money(withTax(prorated))} for the rest of this cycle.`);
     } else {
       updateAccount((a) => ({ ...a, pendingPlanId: choice }));
       onDone(`${next.name} starts on ${renewLabel}.`);
@@ -362,5 +392,5 @@ export function ManageCardDialog({ open, onClose, onDone }: { open: boolean; onC
   );
 }
 
-export const ADDON_ICON: Record<AddOn['kind'], 'bolt' | 'globe' | 'swap'> = { data: 'bolt', intl: 'globe', roam: 'globe', hotspot: 'swap' };
+export const ADDON_ICON: Record<AddOn['kind'], IconName> = { data: 'data', intl: 'globe', roam: 'plane', hotspot: 'hotspot' };
 export { ADDONS };

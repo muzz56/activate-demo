@@ -8,12 +8,13 @@ import { digitsOnly, imeiFromTac, luhnValid } from '../../lib/luhn';
 import { latency } from '../../lib/sim';
 import { money } from '../../lib/format';
 import { FINANCE_MONTHS } from '../../lib/pricing';
+import { PhoneRender } from '../../components/PhoneRender';
 
 export function validateImei(raw: string): string | null {
   const d = digitsOnly(raw);
   if (!d) return 'Enter your 15-digit IMEI. Dial *#06# on the phone to see it.';
   if (d.length !== 15) return `An IMEI is 15 digits. You entered ${d.length}.`;
-  if (!luhnValid(d)) return 'That IMEI does not pass the checksum. Check for a typo.';
+  if (!luhnValid(d)) return "That IMEI doesn't look right. Check for a typo.";
   return null;
 }
 
@@ -24,7 +25,7 @@ export function lookupImei(imei: string): ImeiResult {
   if (known) return { imei, ...known };
   const score = [...tac].reduce((sum, ch) => sum + Number(ch), 0);
   return score % 7 === 0
-    ? { imei, model: 'Unlisted phone', compatible: false, esim: false, reason: 'We could not confirm this phone supports our network bands.' }
+    ? { imei, model: 'Unlisted phone', compatible: false, esim: false, reason: "We couldn't confirm this phone works on our network." }
     : { imei, model: 'Unlisted 5G phone', compatible: true, esim: true };
 }
 
@@ -52,37 +53,37 @@ export function DeviceStep() {
         <div className="grid gap-3 md:grid-cols-3">
           <label className="choice">
             <input type="radio" name="devmode" className="sr-only" checked={device.mode === 'byod'} onChange={() => choose('byod')} />
-            <span className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15 text-accent">
-                <Icon name="phone" className="h-6 w-6" />
+            <span className="flex items-center gap-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-raised text-ink">
+                <Icon name="phone" className="h-5 w-5" />
               </span>
               <span>
-                <span className="block font-bold">Bring my phone</span>
+                <span className="block text-h3">Bring my phone</span>
                 <span className="block text-sm text-muted">Check it works in seconds</span>
               </span>
             </span>
           </label>
           <label className="choice">
             <input type="radio" name="devmode" className="sr-only" checked={device.mode === 'buy'} onChange={() => choose('buy')} />
-            <span className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky/15 text-sky">
-                <Icon name="bag" className="h-6 w-6" />
+            <span className="flex items-center gap-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-raised text-ink">
+                <Icon name="bag" className="h-5 w-5" />
               </span>
               <span>
-                <span className="block font-bold">Buy a phone</span>
+                <span className="block text-h3">Buy a phone</span>
                 <span className="block text-sm text-muted">Pay now or 0% over {FINANCE_MONTHS} months</span>
               </span>
             </span>
           </label>
           <label className="choice">
             <input type="radio" name="devmode" className="sr-only" checked={device.mode === 'skip'} onChange={() => choose('skip')} />
-            <span className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-warm/15 text-warm">
-                <Icon name="arrowRight" className="h-6 w-6" />
+            <span className="flex items-center gap-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-raised text-ink">
+                <Icon name="clock" className="h-5 w-5" />
               </span>
               <span>
-                <span className="block font-bold">Skip for now</span>
-                <span className="block text-sm text-muted">I will use my current phone</span>
+                <span className="block text-h3">Skip for now</span>
+                <span className="block text-sm text-muted">I'll use my current phone</span>
               </span>
             </span>
           </label>
@@ -142,10 +143,10 @@ function ByodPanel() {
   ];
 
   return (
-    <form className="panel p-5" onSubmit={submit} noValidate>
-      <h2 className="font-bold">Check your phone</h2>
+    <form className="panel p-5 sm:p-6" onSubmit={submit} noValidate>
+      <h2 className="text-h3">Check your phone</h2>
       <p className="mt-1 text-sm text-muted">
-        Dial <span className="font-mono text-ink">*#06#</span> to see your IMEI, or find it in Settings › About.
+        Dial <span className="num text-ink">*#06#</span> to see your IMEI, or find it in Settings › About.
       </p>
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
         <Field
@@ -162,7 +163,7 @@ function ByodPanel() {
             if (error) setError(null);
           }}
         />
-        <button type="submit" className="btn-ghost sm:mt-[26px]" disabled={checking}>
+        <button type="submit" className="btn-secondary sm:mt-[26px]" disabled={checking}>
           {checking && <Spinner />}
           {checking ? 'Checking…' : 'Check compatibility'}
         </button>
@@ -173,7 +174,7 @@ function ByodPanel() {
           <button
             key={label}
             type="button"
-            className="rounded-full border border-line px-3 py-1 text-sm font-medium text-ink hover:border-accent/60"
+            className="chip"
             onClick={() => {
               const imei = imeiFromTac(tac);
               setValue(imei);
@@ -189,13 +190,13 @@ function ByodPanel() {
       <div className="mt-4" role="status">
         {result && result.compatible && (simType !== 'esim' || result.esim) && (
           <Notice tone="ok" title={`${result.model} works on Nimbus`}>
-            5G and LTE supported{result.esim ? ', eSIM ready' : ''}. You are good to go.
+            5G and LTE supported{result.esim ? ', eSIM ready' : ''}. You're good to go.
           </Notice>
         )}
         {result && result.compatible && simType === 'esim' && !result.esim && (
           <Notice tone="warm" title={`${result.model} works, but not with eSIM`}>
             This phone needs a physical SIM card.{' '}
-            <Link to="/activate/sim" className="font-semibold text-accent underline underline-offset-4">
+            <Link to="/activate/sim" className="link">
               Choose a SIM card instead
             </Link>{' '}
             or use a different phone.
@@ -225,16 +226,18 @@ function BuyPanel() {
   return (
     <div className="space-y-5">
       <fieldset>
-        <legend className="mb-3 font-bold">Choose a phone</legend>
+        <legend className="mb-3 text-h3">Choose a phone</legend>
         <div className="grid gap-3 xs:grid-cols-2">
           {DEVICES.map((d) => (
             <label key={d.id} className="choice">
               <input type="radio" name="device" className="sr-only" checked={purchase?.deviceId === d.id} onChange={() => pick(d)} />
-              <PhoneArt color={purchase?.deviceId === d.id ? d.colors.find((c) => c.id === purchase.colorId)?.hex ?? d.colors[0].hex : d.colors[0].hex} fold={d.fold} />
-              <span className="mt-3 block font-bold">{d.name}</span>
+              <span className="flex justify-center rounded-sm bg-sunken py-3">
+                <PhoneArt deviceId={d.id} color={purchase?.deviceId === d.id ? d.colors.find((c) => c.id === purchase.colorId)?.hex ?? d.colors[0].hex : d.colors[0].hex} fold={d.fold} className="h-28 w-auto" />
+              </span>
+              <span className="mt-3 block text-h3">{d.name}</span>
               <span className="block text-sm text-muted">{d.blurb}</span>
               <span className="mt-2 block text-sm">
-                From <span className="font-mono font-semibold">{money(d.basePrice)}</span>
+                From <span className="num font-semibold">{money(d.basePrice)}</span>
                 <span className="text-muted"> or {money(d.basePrice / FINANCE_MONTHS)}/mo</span>
               </span>
             </label>
@@ -243,7 +246,7 @@ function BuyPanel() {
       </fieldset>
 
       {selected && purchase && (
-        <div className="panel space-y-5 p-5">
+        <div className="panel space-y-6 p-5 sm:p-6">
           <fieldset>
             <legend className="mb-2 text-sm font-semibold">
               Colour: <span className="font-normal text-muted">{selected.colors.find((c) => c.id === purchase.colorId)?.name}</span>
@@ -261,7 +264,7 @@ function BuyPanel() {
                   <span className="sr-only">{c.name}</span>
                   <span
                     aria-hidden="true"
-                    className="block h-10 w-10 rounded-full border-2 border-line ring-offset-2 ring-offset-surface peer-checked:border-transparent peer-checked:ring-2 peer-checked:ring-accent peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-warm"
+                    className="block h-11 w-11 rounded-full border border-line-strong ring-offset-[3px] ring-offset-surface peer-checked:border-transparent peer-checked:ring-2 peer-checked:ring-selected peer-focus-visible:shadow-focus"
                     style={{ background: c.hex }}
                   />
                 </label>
@@ -315,28 +318,6 @@ function BuyPanel() {
   );
 }
 
-export function PhoneArt({ color, fold }: { color: string; fold?: boolean }) {
-  return (
-    <svg viewBox="0 0 120 80" className="h-20 w-full" aria-hidden="true">
-      <defs>
-        <linearGradient id={`g${color.slice(1)}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={color} />
-          <stop offset="1" stopColor={color} stopOpacity=".65" />
-        </linearGradient>
-      </defs>
-      {fold ? (
-        <>
-          <rect x="34" y="6" width="26" height="68" rx="5" fill={`url(#g${color.slice(1)})`} stroke="#ffffff22" />
-          <rect x="60" y="6" width="26" height="68" rx="5" fill={`url(#g${color.slice(1)})`} stroke="#ffffff22" />
-          <rect x="38" y="12" width="44" height="56" rx="2" fill="#121433" opacity=".85" />
-        </>
-      ) : (
-        <>
-          <rect x="44" y="4" width="32" height="72" rx="7" fill={`url(#g${color.slice(1)})`} stroke="#ffffff22" />
-          <rect x="47" y="9" width="26" height="62" rx="4" fill="#121433" opacity=".85" />
-          <rect x="56" y="11" width="8" height="2.5" rx="1.25" fill={color} />
-        </>
-      )}
-    </svg>
-  );
+export function PhoneArt({ deviceId, color, fold, className }: { deviceId: string; color: string; fold?: boolean; className?: string }) {
+  return <PhoneRender deviceId={deviceId} color={color} fold={fold} className={className} />;
 }

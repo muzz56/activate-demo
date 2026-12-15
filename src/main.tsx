@@ -1,5 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import '@fontsource-variable/schibsted-grotesk/wght.css';
+import '@fontsource-variable/instrument-sans/wght.css';
 import App from './App';
 import './index.css';
 

@@ -1,18 +1,29 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore, type Account } from '../../store/useStore';
-import { Gauge } from '../../components/Gauge';
+import { Gauge, GaugeSkeleton } from '../../components/Gauge';
 import { UsageBar } from '../../components/Bar';
 import { planById } from '../../data/catalog';
 import { latency } from '../../lib/sim';
 import { addOnUsage, cycleInfo, dataAllowance } from './shared';
 
-export function UsageRadials({ account, size = 'md' }: { account: Account; size?: 'sm' | 'md' }) {
+export function UsageRadials({ account, size = 'md', loading }: { account: Account; size?: 'sm' | 'md'; loading?: boolean }) {
   const plan = planById(account.planId)!;
   const dataMax = dataAllowance(account);
   const u = account.usage;
   const { left } = cycleInfo(account);
   const r1 = (n: number) => Math.round(n * 10) / 10;
+  if (loading)
+    return (
+      <div className="grid grid-cols-1 gap-6 xs:grid-cols-3" aria-busy="true">
+        <span className="sr-only" role="status">
+          Loading usage
+        </span>
+        <GaugeSkeleton size={size} />
+        <GaugeSkeleton size={size} />
+        <GaugeSkeleton size={size} />
+      </div>
+    );
   return (
     <div className="grid grid-cols-1 gap-6 xs:grid-cols-3">
       {dataMax === null ? (
@@ -29,17 +40,17 @@ export function UsageRadials({ account, size = 'md' }: { account: Account; size?
         />
       )}
       {plan.minutes === null ? (
-        <Gauge size={size} unlimited tone="sky" value={u.minutes} max={0} label="Talk" center={`${u.minutes}`} centerSub="min used" sub={`${u.minutes} min, unlimited`} />
+        <Gauge size={size} unlimited tone="info" value={u.minutes} max={0} label="Talk" center={`${u.minutes}`} centerSub="min used" sub={`${u.minutes} min, unlimited`} />
       ) : (
-        <Gauge size={size} tone="sky" value={u.minutes} max={plan.minutes} label="Talk" center={`${Math.max(0, plan.minutes - u.minutes)}`} centerSub="min left" sub={`${u.minutes} of ${plan.minutes} min used`} />
+        <Gauge size={size} tone="info" value={u.minutes} max={plan.minutes} label="Talk" center={`${Math.max(0, plan.minutes - u.minutes)}`} centerSub="min left" sub={`${u.minutes} of ${plan.minutes} min used`} />
       )}
       {plan.texts === null ? (
-        <Gauge size={size} unlimited tone="warm" value={u.texts} max={0} label="Text" center={`${u.texts}`} centerSub="sent" sub={`${u.texts} texts, unlimited`} />
+        <Gauge size={size} unlimited tone="success" value={u.texts} max={0} label="Text" center={`${u.texts}`} centerSub="sent" sub={`${u.texts} texts, unlimited`} />
       ) : (
-        <Gauge size={size} tone="warm" value={u.texts} max={plan.texts} label="Text" center={`${Math.max(0, plan.texts - u.texts)}`} centerSub="left" sub={`${u.texts} of ${plan.texts} texts used`} />
+        <Gauge size={size} tone="success" value={u.texts} max={plan.texts} label="Text" center={`${Math.max(0, plan.texts - u.texts)}`} centerSub="left" sub={`${u.texts} of ${plan.texts} texts used`} />
       )}
-      <p className="text-center text-xs text-muted xs:col-span-3">
-        {left} days left in this cycle · usage is simulated demo data
+      <p className="num text-center text-caption text-subtle xs:col-span-3">
+        {left} days left in this cycle · usage is simulated
       </p>
     </div>
   );
@@ -51,7 +62,7 @@ export function AddOnBars({ account }: { account: Account }) {
     return (
       <p className="text-sm text-muted">
         No add-ons this cycle.{' '}
-        <Link to="/account/add-ons" className="font-semibold text-accent underline underline-offset-4">
+        <Link to="/account/add-ons" className="link">
           Browse add-ons
         </Link>
       </p>

@@ -80,7 +80,7 @@ export function useCardForm() {
 
 const BrandMark = ({ brand }: { brand: CardBrand | null }) =>
   brand ? (
-    <span className="rounded-md bg-raised px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase text-ink">{brand === 'mastercard' ? 'MC' : brand}</span>
+    <span className="rounded-md bg-raised px-1.5 py-0.5 num text-[11px] font-bold text-ink">{brand === 'mastercard' ? 'MC' : brand}</span>
   ) : (
     <Icon name="card" className="h-5 w-5 text-muted" />
   );
@@ -151,19 +151,23 @@ export function CardFields({ form }: { form: ReturnType<typeof useCardForm> }) {
           onChange={(e) => set('zip', digitsOnly(e.target.value).slice(0, 5))}
         />
       </div>
-      <details className="mt-4 rounded-xl border border-line bg-bg/40 p-3 text-sm">
-        <summary className="cursor-pointer font-semibold text-accent">Test cards you can use</summary>
-        <p className="mt-2 text-muted">Any future expiry, any CVC and any 5-digit ZIP. Click one to fill it in.</p>
+      <details className="group mt-5 rounded-md bg-sunken text-sm">
+        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 rounded-md px-4 font-semibold [&::-webkit-details-marker]:hidden">
+          Test cards you can use
+          <Icon name="chevronDown" className="h-4 w-4 text-muted transition-transform duration-base group-open:rotate-180" />
+        </summary>
+        <div className="px-4 pb-4">
+        <p className="text-muted">Any future expiry, any CVC and any 5-digit ZIP. Pick one to fill it in.</p>
         <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
           {TEST_CARDS.map((c) => (
             <li key={c.number}>
               <button
                 type="button"
-                className="flex w-full flex-col rounded-lg border border-line px-3 py-2 text-left hover:border-accent/60"
+                className="flex w-full flex-col rounded-sm border border-line bg-surface px-3 py-2 text-left transition-colors duration-fast hover:border-line-strong"
                 onClick={() => {
                   const yy = String((new Date().getFullYear() + 3) % 100).padStart(2, '0');
                   setValues((v) => ({
-                    name: v.name || 'Sam Rivera',
+                    name: v.name || 'Diego Alvarez',
                     number: formatCardInput(c.number),
                     expiry: `12 / ${yy}`,
                     cvc: c.brand === 'amex' ? '1234' : '123',
@@ -172,12 +176,13 @@ export function CardFields({ form }: { form: ReturnType<typeof useCardForm> }) {
                   setErrors({});
                 }}
               >
-                <span className="font-mono text-[13px]">{formatCardInput(c.number)}</span>
-                <span className="text-xs text-muted">{c.label}</span>
+                <span className="num text-sm font-medium">{formatCardInput(c.number)}</span>
+                <span className="text-caption text-muted">{c.label}</span>
               </button>
             </li>
           ))}
         </ul>
+        </div>
       </details>
     </div>
   );

@@ -40,7 +40,7 @@ export function SignInStep() {
       return;
     }
     if (mode === 'signin' && !known) {
-      setErrors({ email: 'We could not find an account with that email. Create one instead.' });
+      setErrors({ email: "We couldn't find an account for that email. Create one instead." });
       return;
     }
     if (mode === 'create' && known) {
@@ -63,8 +63,8 @@ export function SignInStep() {
 
   if (user && !linkSent) {
     return (
-      <StepLayout step="signin" title="You are signed in">
-        <div className="panel p-5">
+      <StepLayout step="signin" title="You're signed in">
+        <div className="panel p-5 sm:p-6">
           <p>
             Signed in as <span className="font-semibold">{user.name}</span> ({user.email}).
           </p>
@@ -85,24 +85,27 @@ export function SignInStep() {
   return (
     <StepLayout step="signin" title="Create your account" intro="We use your email to send receipts and sign you in to the app. Sign-in here is simulated: no email is sent.">
       {linkSent ? (
-        <div className="panel p-5" role="status">
-          <h2 className="font-bold">Check your inbox</h2>
+        <div className="panel p-6" role="status">
+          <span className="flex h-11 w-11 items-center justify-center rounded-md bg-brand-soft text-brand-text">
+            <Icon name="mail" className="h-5 w-5" />
+          </span>
+          <h2 className="mt-4 text-h2">Check your inbox</h2>
           <p className="mt-1 text-sm text-muted">
             We sent a sign-in link to <span className="text-ink">{linkSent}</span>. In this demo, open it right here.
           </p>
-          <div className="mt-4 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
             <button type="button" className="btn-primary" onClick={openLink} disabled={busy}>
               {busy && <Spinner />}
               Open the sign-in link
             </button>
-            <button type="button" className="btn-ghost" onClick={() => setPending(null)}>
+            <button type="button" className="btn-quiet" onClick={() => setPending(null)}>
               Use a different email
             </button>
           </div>
         </div>
       ) : (
-        <form className="panel p-5" onSubmit={submit} noValidate>
-          <div role="radiogroup" aria-label="Account type" className="inline-flex rounded-xl border border-line bg-bg/60 p-1">
+        <form className="panel p-5 sm:p-6" onSubmit={submit} noValidate>
+          <div role="radiogroup" aria-label="Account type" className="seg">
             {(['create', 'signin'] as const).map((m) => (
               <button
                 key={m}
@@ -113,7 +116,7 @@ export function SignInStep() {
                   setMode(m);
                   setErrors({});
                 }}
-                className={`rounded-lg px-3.5 py-2 text-sm font-semibold ${mode === m ? 'bg-accent text-bg' : 'text-muted hover:text-ink'}`}
+                className="seg-item"
               >
                 {m === 'create' ? 'New to Nimbus' : 'I have an account'}
               </button>
@@ -132,23 +135,23 @@ export function SignInStep() {
               error={errors.email}
               onChange={(e) => setEmail(e.target.value)}
               hint={
-                <span className="flex flex-wrap gap-x-3 gap-y-1">
-                  <span>Try:</span>
-                  <button type="button" className="font-semibold text-accent hover:underline" onClick={() => { setMode('create'); setName('Sam Rivera'); setEmail('sam@example.com'); setErrors({}); }}>
+                <span className="flex flex-wrap items-center gap-2">
+                  <span>Demo shortcuts:</span>
+                  <button type="button" className="chip" onClick={() => { setMode('create'); setName('Diego Alvarez'); setEmail('diego@example.com'); setErrors({}); }}>
                     a new customer
                   </button>
-                  <button type="button" className="font-semibold text-accent hover:underline" onClick={() => { setMode('signin'); setEmail('jo@nimbus.example'); setErrors({}); }}>
+                  <button type="button" className="chip" onClick={() => { setMode('signin'); setEmail('priya@nimbus.example'); setErrors({}); }}>
                     an account with no line
                   </button>
-                  <button type="button" className="font-semibold text-accent hover:underline" onClick={() => { setMode('signin'); setEmail('alex@nimbus.example'); setErrors({}); }}>
+                  <button type="button" className="chip" onClick={() => { setMode('signin'); setEmail('sam@nimbus.example'); setErrors({}); }}>
                     someone with an active line
                   </button>
                 </span>
               }
             />
           </div>
-          <div className="mt-5">
-            <button type="submit" className="btn-primary" disabled={busy}>
+          <div className="mt-6">
+            <button type="submit" className="btn-primary w-full xs:w-auto" disabled={busy}>
               {busy && <Spinner />}
               {mode === 'create' ? 'Create account' : 'Send me a sign-in link'}
             </button>
@@ -157,7 +160,7 @@ export function SignInStep() {
         </form>
       )}
       <div className="mt-4">
-        <Notice tone="info">No passwords here: Nimbus signs you in with an email link. Nothing is actually sent.</Notice>
+        <Notice tone="info">No passwords to remember. We sign you in with an email link. In this demo nothing is sent.</Notice>
       </div>
     </StepLayout>
   );

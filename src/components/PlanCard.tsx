@@ -1,55 +1,68 @@
 import type { ReactNode } from 'react';
-import { fmtAllowance, type Plan } from '../data/catalog';
-import { money } from '../lib/format';
-import { Icon } from './ui';
+import type { Plan } from '../data/catalog';
+import { Amount, Icon } from './ui';
 
-function PlanBody({ plan, badge }: { plan: Plan; badge?: ReactNode }) {
+function DataFigure({ plan, size = 'lg' }: { plan: Plan; size?: 'md' | 'lg' }) {
+  const unlimited = plan.dataGb === null;
+  return (
+    <span className={`num block font-display font-bold ${size === 'lg' ? 'text-[34px] leading-10 tracking-[-0.03em]' : 'text-[26px] leading-8 tracking-[-0.02em]'}`}>
+      {unlimited ? (
+        'Unlimited'
+      ) : (
+        <>
+          {plan.dataGb}
+          <span className={`ml-1 ${size === 'lg' ? 'text-xl' : 'text-base'} text-muted`}>GB</span>
+        </>
+      )}
+    </span>
+  );
+}
+
+function PlanBody({ plan, badge, compact }: { plan: Plan; badge?: ReactNode; compact?: boolean }) {
   return (
     <>
-      <span className="flex items-start justify-between gap-2">
-        <span>
-          <span className="block text-lg font-extrabold">{plan.name}</span>
-          <span className="block text-sm text-muted">{plan.tagline}</span>
-        </span>
+      <span className="flex min-h-[28px] items-start justify-between gap-2">
+        <span className="block text-h3">{plan.name}</span>
         {badge}
       </span>
-      <span className="mt-4 flex items-baseline gap-1">
-        <span className="text-3xl font-extrabold tracking-tight">{plan.price === 0 ? '$0' : money(plan.price).replace('.00', '')}</span>
-        <span className="text-sm text-muted">{plan.trialDays ? `for ${plan.trialDays} days` : '/month'}</span>
-      </span>
-      <span className="mt-3 grid grid-cols-3 gap-2 text-center">
-        <span className="rounded-lg border border-line bg-bg/40 px-1 py-2">
-          <span className="block font-mono text-sm font-semibold text-sky">{fmtAllowance(plan.dataGb, 'GB')}</span>
-          <span className="block text-[11px] text-muted">data</span>
-        </span>
-        <span className="rounded-lg border border-line bg-bg/40 px-1 py-2">
-          <span className="block font-mono text-sm font-semibold text-sky">{plan.network}</span>
-          <span className="block text-[11px] text-muted">network</span>
-        </span>
-        <span className="rounded-lg border border-line bg-bg/40 px-1 py-2">
-          <span className="block font-mono text-sm font-semibold text-sky">{plan.speed.replace('Up to ', '')}</span>
-          <span className="block text-[11px] text-muted">top speed</span>
+      <span className="mt-0.5 block text-sm text-muted">{plan.tagline}</span>
+      <span className="mt-5 block">
+        <DataFigure plan={plan} size={compact ? 'md' : 'lg'} />
+        <span className="mt-0.5 block text-sm text-muted">
+          {plan.network} · {plan.speed.replace('Up to ', 'up to ')}
         </span>
       </span>
-      <ul className="mt-4 space-y-1.5 text-sm">
-        {plan.perks.map((perk) => (
-          <li key={perk} className="flex gap-2">
-            <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-ok" />
-            <span>{perk}</span>
-          </li>
-        ))}
-      </ul>
+      <span className="mt-5 flex items-end gap-2 border-t border-line pt-4">
+        {plan.trialDays ? (
+          <>
+            <Amount value={0} size="md" hideZeroCents />
+            <span className="pb-1 text-sm font-medium text-muted">for {plan.trialDays} days</span>
+          </>
+        ) : (
+          <Amount value={plan.price} per="/mo" size="md" hideZeroCents />
+        )}
+      </span>
+      {!compact && (
+        <ul className="mt-4 space-y-2 text-sm">
+          {plan.perks.filter((p) => !/data$/.test(p)).map((perk) => (
+            <li key={perk} className="flex gap-2.5">
+              <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+              <span>{perk}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }
 
 const badgeFor = (plan: Plan, current?: boolean) =>
   current ? (
-    <span className="shrink-0 rounded-full bg-sky/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-sky">Current</span>
+    <span className="badge shrink-0 bg-info-soft font-semibold text-info">Current plan</span>
   ) : plan.trialDays ? (
-    <span className="shrink-0 rounded-full bg-warm/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-warm">Free</span>
+    <span className="badge shrink-0 bg-success-soft font-semibold text-success">Free</span>
   ) : plan.popular ? (
-    <span className="shrink-0 rounded-full bg-accent/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-accent">Popular</span>
+    <span className="badge shrink-0 bg-brand font-semibold text-on-brand">Most picked</span>
   ) : null;
 
 /** Radio-style plan card for pickers. */
@@ -57,19 +70,24 @@ export function PlanCard({ plan, checked, onSelect, name, current, disabled }: {
   return (
     <label className={`choice h-full p-5 ${disabled ? 'pointer-events-none opacity-50' : ''}`}>
       <input type="radio" name={name} className="sr-only" checked={checked} onChange={onSelect} disabled={disabled} />
-      <PlanBody plan={plan} badge={badgeFor(plan, current)} />
+      <PlanBody plan={plan} badge={badgeFor(plan, current)} compact />
     </label>
   );
 }
 
 /** Marketing plan card with its own call to action. */
-export function PlanOffer({ plan, action }: { plan: Plan; action: ReactNode }) {
+export function PlanOffer({ plan, action, highlight }: { plan: Plan; action: ReactNode; highlight?: boolean }) {
   return (
-    <article className={`panel flex h-full flex-col p-5 ${plan.popular ? 'ring-1 ring-accent' : ''}`} aria-label={`${plan.name} plan`}>
+    <article
+      className={`flex h-full flex-col rounded-lg border bg-surface p-5 shadow-1 transition-[border-color] duration-base ${
+        highlight ? 'border-transparent ring-2 ring-brand' : 'border-line'
+      }`}
+      aria-label={`${plan.name} plan`}
+    >
       <div className="flex-1">
         <PlanBody plan={plan} badge={badgeFor(plan)} />
       </div>
-      <div className="mt-5">{action}</div>
+      <div className="mt-6">{action}</div>
     </article>
   );
 }

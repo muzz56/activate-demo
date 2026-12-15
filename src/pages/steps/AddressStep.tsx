@@ -11,7 +11,7 @@ export function AddressStep() {
   const navigate = useNavigate();
   return (
     <StepLayout step="address" title="Where should we send your SIM?" intro="Standard shipping is free and takes 2 to 4 business days. We only ship within the US.">
-      <div className="panel p-5">
+      <div className="panel p-5 sm:p-6">
         <AddressForm
           initial={flow.address ?? { ...emptyAddress, name: flow.user?.name ?? '' }}
           submitLabel={

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../../store/useStore';
-import { Icon, Spinner } from '../../components/ui';
-import { money } from '../../lib/format';
+import { Amount, Icon, Spinner } from '../../components/ui';
 import { round2 } from '../../lib/pricing';
 import { latency } from '../../lib/sim';
 import { SectionHeader, txn, useFlash } from './shared';
@@ -38,34 +37,34 @@ export function ReferPage() {
       <SectionHeader title="Refer a friend" intro="Share your link. When a friend activates, you both get $10 in account credit." />
       {node}
       <section aria-labelledby="ref-title" className="panel p-5 sm:p-6">
-        <h2 id="ref-title" className="text-lg font-bold">
+        <h2 id="ref-title" className="text-h3">
           Your referral link
         </h2>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row">
           <label htmlFor="ref-link" className="sr-only">
             Referral link
           </label>
-          <input id="ref-link" readOnly value={link} className="input font-mono text-sm" onFocus={(e) => e.target.select()} />
+          <input id="ref-link" readOnly value={link} className="input num text-sm" onFocus={(e) => e.target.select()} />
           <button type="button" className="btn-primary shrink-0" onClick={copy}>
-            <Icon name={copied ? 'check' : 'plus'} className="h-4 w-4" />
+            <Icon name={copied ? 'check' : 'copy'} className="h-4 w-4" />
             {copied ? 'Copied' : 'Copy link'}
           </button>
         </div>
-        <p role="status" className="mt-2 min-h-[1.25rem] text-sm text-ok">
+        <p role="status" className="mt-2 min-h-[1.25rem] text-sm text-success">
           {copied ? 'Link copied to your clipboard.' : ''}
         </p>
       </section>
       <div className="grid gap-6 sm:grid-cols-2">
         <section className="panel p-5 sm:p-6">
           <h2 className="text-sm font-semibold text-muted">Friends joined</h2>
-          <p className="mt-1 text-4xl font-extrabold">{account.referral.joined}</p>
+          <p className="num mt-1 font-display text-amount">{account.referral.joined}</p>
         </section>
         <section className="panel p-5 sm:p-6">
           <h2 className="text-sm font-semibold text-muted">Credit earned</h2>
-          <p className="mt-1 text-4xl font-extrabold">{money(account.referral.joined * 10)}</p>
+          <p className="mt-1"><Amount value={account.referral.joined * 10} size="lg" /></p>
         </section>
       </div>
-      <button type="button" className="btn-ghost" onClick={simulate} disabled={busy}>
+      <button type="button" className="btn-secondary" onClick={simulate} disabled={busy}>
         {busy && <Spinner />}
         Simulate a friend joining
       </button>
