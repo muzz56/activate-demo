@@ -17,7 +17,7 @@ export const systemTheme = (): Theme => (media().matches ? 'light' : 'dark');
 
 function apply(theme: Theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#F4F5F7' : '#0B0D12');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#F8F5F2' : '#151312');
 }
 
 /** Theme follows the OS until the visitor picks one; the pick is kept apart from demo data so Reset doesn't flip it. */

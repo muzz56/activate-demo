@@ -101,7 +101,7 @@ export function BillingPage() {
               label="Auto-pay"
               description={account.autopay ? `Next: ${money(bill.due)} on ${bill.renewLabel}` : 'Off: pay manually before renewal'}
             />
-            <div className="flex items-center justify-between gap-3 rounded-md bg-sunken py-2 pl-3 pr-2">
+            <div className="flex items-center justify-between gap-3 rounded-md bg-raised py-2 pl-3 pr-2">
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-12 items-center justify-center rounded-xs border border-line-strong bg-surface text-muted">
                   <Icon name="card" className="h-5 w-5" />

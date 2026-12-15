@@ -23,9 +23,9 @@ function luminance(hex: string) {
 function Lens({ cx, cy, r, light }: { cx: number; cy: number; r: number; light: boolean }) {
   return (
     <g>
-      <circle cx={cx} cy={cy} r={r} fill={light ? '#C9CDD5' : '#0E1015'} />
-      <circle cx={cx} cy={cy} r={r * 0.72} fill="#07080B" />
-      <circle cx={cx} cy={cy} r={r * 0.42} fill="#1A1F2B" />
+      <circle cx={cx} cy={cy} r={r} fill={light ? '#D2C9C2' : '#100E0D'} />
+      <circle cx={cx} cy={cy} r={r * 0.72} fill="#080706" />
+      <circle cx={cx} cy={cy} r={r * 0.42} fill="#2A2421" />
       <circle cx={cx - r * 0.22} cy={cy - r * 0.22} r={r * 0.14} fill="#fff" opacity=".35" />
     </g>
   );
@@ -40,7 +40,7 @@ function Camera({ style, x, y, light }: { style: CameraStyle; x: number; y: numb
           <rect x={x} y={y} width="30" height="30" rx="9" fill={plate} />
           <Lens cx={x + 9.5} cy={y + 9.5} r={5.6} light={light} />
           <Lens cx={x + 9.5} cy={y + 21} r={5.6} light={light} />
-          <circle cx={x + 22} cy={y + 9} r="2" fill={light ? '#fff' : '#E7E3D6'} opacity=".8" />
+          <circle cx={x + 22} cy={y + 9} r="2" fill={light ? '#fff' : '#F0EBE7'} opacity=".8" />
         </g>
       );
     case 'triple':
@@ -100,8 +100,8 @@ export function PhoneRender({ deviceId, color, fold, className = 'h-48 w-auto' }
           <stop offset="1" stopColor="#000" stopOpacity={light ? 0.08 : 0.22} />
         </linearGradient>
         <linearGradient id={`screen-${uid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1B1F29" />
-          <stop offset="1" stopColor="#0B0D12" />
+          <stop offset="0" stopColor="#272321" />
+          <stop offset="1" stopColor="#151312" />
         </linearGradient>
       </defs>
       <ellipse cx="96" cy="190" rx="62" ry="5" fill="#000" opacity=".18" />
@@ -110,14 +110,14 @@ export function PhoneRender({ deviceId, color, fold, className = 'h-48 w-auto' }
         <rect x="14" y="18" width="74" height="156" rx="15" fill={color} />
         <rect x="16.5" y="20.5" width="69" height="151" rx="12.5" fill={`url(#screen-${uid})`} />
         <rect x="41" y="25" width="20" height="5" rx="2.5" fill="#000" />
-        <text x="51" y="64" textAnchor="middle" fill="#F4F5F7" fontSize="17" fontWeight="700" fontFamily="var(--nb-font-display)" letterSpacing="-0.5">
+        <text x="51" y="64" textAnchor="middle" fill="#F7F2EE" fontSize="17" fontWeight="700" fontFamily="var(--nb-font-display)" letterSpacing="-0.5">
           10:08
         </text>
-        <text x="51" y="76" textAnchor="middle" fill="#A2A8B7" fontSize="5.5" fontFamily="var(--nb-font-text)">
+        <text x="51" y="76" textAnchor="middle" fill="#B5ACA6" fontSize="5.5" fontFamily="var(--nb-font-text)">
           Tuesday, March 3
         </text>
-        <rect x="25" y="138" width="52" height="16" rx="8" fill="#FFC42E" opacity=".9" />
-        <rect x="38" y="164" width="26" height="2" rx="1" fill="#F4F5F7" opacity=".5" />
+        <rect x="25" y="138" width="52" height="16" rx="8" fill="#FF5A36" opacity=".9" />
+        <rect x="38" y="164" width="26" height="2" rx="1" fill="#F7F2EE" opacity=".5" />
       </g>
       {/* Back, in front */}
       <g>

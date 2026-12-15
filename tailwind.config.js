@@ -17,7 +17,7 @@ export default {
         ink: v('ink'),
         muted: v('muted'),
         subtle: v('subtle'),
-        brand: { DEFAULT: v('brand'), pressed: v('brand-pressed'), text: v('brand-text'), soft: v('brand-soft'), hover: v('sun-300') },
+        brand: { DEFAULT: v('brand'), pressed: v('brand-pressed'), text: v('brand-text'), soft: v('brand-soft'), hover: v('flare-400') },
         'on-brand': v('on-brand'),
         inverse: v('inverse'),
         'on-inverse': v('on-inverse'),

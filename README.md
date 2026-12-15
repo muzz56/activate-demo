@@ -22,20 +22,23 @@ This demo follows the customer journeys I've built at TELUS over the years for P
 
 ## Design
 
-Activate uses the shared **Nimbus Mobile** brand: Sunbreak yellow (`#FFC42E`) as the one fill colour for primary actions, selection and progress, on cool Storm slate neutrals. Dark and light themes are designed separately and both pass WCAG AA. The theme follows your system setting until you pick one with the sun or moon button.
+Activate uses the shared **Nimbus Mobile** brand, v2.0: **Flare coral** (`#FF5A36`) on warm **Ash** neutrals. Flare is the one fill colour, used for the primary button, progress, the logo and selection in dark. Text on a Flare fill is always deep ink `#1A0D08` (6.1 : 1), never white. Coral text uses a separate `brand-text` tone that passes AA on its own: `#FF7A5C` on dark, `#C23A1A` on light. Errors are rose rather than red, so they never read as the brand, and they always come with an icon and words.
 
-- **Tokens in one place:** [`src/theme/tokens.css`](src/theme/tokens.css) holds every colour, type size, radius and duration. Tailwind only maps names onto those variables.
+Dark (warm charcoal) and light (warm white) are designed separately, not inverted. In light, selection and the secondary button switch to deep ink, and cards sit on a soft shadow instead of a hairline. Both themes pass WCAG AA, and axe reports no violations on 17 screens in each. The theme follows your system setting until you pick one with the sun or moon button.
+
+- **Tokens in one place:** [`src/theme/tokens.css`](src/theme/tokens.css) is a verbatim copy of the brand kit's tokens. It holds every colour, type size, radius and duration, and Tailwind only maps names onto those variables. Re-theming the app means swapping that one file.
 - **Type:** Schibsted Grotesk for headings and amounts, Instrument Sans for text. Both are self-hosted with Fontsource. Every figure uses tabular numerals, and money shows a smaller currency sign with muted cents.
-- **Icons:** Lucide at a 1.75 stroke, one family throughout. The logo, favicon and social image use the Nimbus "signal cloud" mark.
-- **One primary action per screen:** a 52px Sunbreak pill. Secondary actions are neutral and tertiary actions are text links.
+- **Logo and icons:** the Nimbus "signal cloud" mark in Flare on both themes, plus a favicon, touch icon and social image built from it. The brand kit's SVGs are in [`public/brand/`](public/brand/). Icons are Lucide at a 1.75 stroke, one family throughout.
+- **One primary action per screen:** a 52px Flare pill with ink text. Secondary actions are neutral and tertiary actions are text links.
+- **Product drawings:** each phone is an original SVG drawn in its selected finish, with a warm charcoal lock screen and a Flare accent.
 - **States:** usage loads with skeletons shaped like the rings, every list has an empty state, and errors say what to do next. Motion is 120 to 250ms and only marks a change of state. It becomes a short fade under reduced motion.
 
 ### Before and after
 
 | Before | After |
 | --- | --- |
-| ![Old home page: indigo night background, lavender accents and a grid of identical icon cards](docs/before/landing-1440.png) | ![New home page: plan headline, account preview and plan lineup](docs/landing.png) |
-| ![Old account overview](docs/before/dashboard-1440.png) | ![New account overview](docs/dashboard.png) |
+| ![Old home page: indigo night background, lavender accents and a grid of identical icon cards](docs/before/landing-1440.png) | ![New home page in Flare coral on warm charcoal: plan headline, account preview and plan lineup](docs/landing.png) |
+| ![Old account overview](docs/before/dashboard-1440.png) | ![New account overview in Flare coral: plan fact strip, usage rings and money panel](docs/dashboard.png) |
 
 The critique behind the redesign is in [`docs/design-critique.md`](docs/design-critique.md).
 

@@ -1,35 +1,38 @@
-/* Nimbus Mobile brand tokens, v1.0. Copied verbatim from the shared Nimbus brand kit (nimbus-brand.md).
+/* Nimbus Mobile brand tokens, v2.0. Copied verbatim from the shared Nimbus brand kit (nimbus-brand.md).
    Dark is the default theme. Light applies with [data-theme="light"],
    or with prefers-color-scheme: light when no data-theme is set. */
 
 :root {
-  /* Brand: Sunbreak yellow */
-  --nb-sun-50: #fff8e1;
-  --nb-sun-100: #ffedb3;
-  --nb-sun-200: #ffe07a;
-  --nb-sun-300: #ffd24a;
-  --nb-sun-400: #ffc42e; /* signature */
-  --nb-sun-500: #f2b100;
-  --nb-sun-600: #c98f00;
-  --nb-sun-700: #9a6b00;
-  --nb-sun-800: #6e4c00;
-  --nb-sun-900: #4a3300;
+  /* Brand: Flare coral. Never indigo, violet, lavender or gold (those belong to the portfolio). */
+  --nb-flare-50: #fff1ec;
+  --nb-flare-100: #ffede7;
+  --nb-flare-200: #ffb9a5;
+  --nb-flare-300: #ff9376;
+  --nb-flare-400: #ff7a5c;
+  --nb-flare-500: #ff5a36; /* signature */
+  --nb-flare-600: #e8431f;
+  --nb-flare-700: #c23a1a;
+  --nb-flare-800: #8f2a13;
+  --nb-flare-900: #5c1b0c;
 
-  /* Neutrals: Storm (cool slate, hue ~222, tuned against the warm yellow) */
-  --nb-storm-0: #ffffff;
-  --nb-storm-50: #f4f5f7;
-  --nb-storm-100: #eceef2;
-  --nb-storm-150: #e1e4ea;
-  --nb-storm-200: #ccd1da;
-  --nb-storm-300: #a9b0be;
-  --nb-storm-400: #8b93a5;
-  --nb-storm-500: #6b7282;
-  --nb-storm-600: #4f5666;
-  --nb-storm-700: #343b4b;
-  --nb-storm-750: #262b37;
-  --nb-storm-800: #1b1f29;
-  --nb-storm-850: #13161d;
-  --nb-storm-900: #0b0d12;
+  /* Neutrals: Ash (warm greys tinted toward Flare, hue ~20) */
+  --nb-ash-0: #ffffff;
+  --nb-ash-50: #f8f5f2;
+  --nb-ash-100: #f0ebe7;
+  --nb-ash-150: #eae4df;
+  --nb-ash-200: #e7e0da;
+  --nb-ash-300: #d2c9c2;
+  --nb-ash-400: #b5aca6;
+  --nb-ash-500: #8f8580;
+  --nb-ash-600: #6f6661;
+  --nb-ash-650: #5b534e;
+  --nb-ash-700: #443e3a;
+  --nb-ash-750: #332e2b;
+  --nb-ash-775: #2e2926;
+  --nb-ash-800: #272321;
+  --nb-ash-850: #1d1a18;
+  --nb-ash-900: #151312;
+  --nb-ash-950: #0f0d0c;
 
   /* Type */
   --nb-font-display: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
@@ -75,104 +78,119 @@
   --nb-focus-ring: 0 0 0 2px var(--nb-bg), 0 0 0 4px var(--nb-focus);
 }
 
-/* Dark (default) */
+/* Dark (default): warm charcoal */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --nb-bg: #0b0d12;
-  --nb-surface: #13161d;
-  --nb-raised: #1b1f29;
-  --nb-sunken: #08090d;
-  --nb-line: #262b37;
-  --nb-line-strong: #343b4b;
-  --nb-ink: #f4f5f7;
-  --nb-muted: #a2a8b7;
-  --nb-subtle: #7c8395;
-  --nb-brand: #ffc42e;
-  --nb-brand-pressed: #f2b100;
-  --nb-on-brand: #14161b;
-  --nb-brand-text: #ffc42e;
-  --nb-brand-soft: rgba(255, 196, 46, 0.12);
-  --nb-inverse: #f4f5f7;
-  --nb-on-inverse: #12151c;
-  --nb-success: #3ddc97;
-  --nb-success-soft: rgba(61, 220, 151, 0.12);
-  --nb-warning: #ff9f43;
-  --nb-warning-soft: rgba(255, 159, 67, 0.12);
-  --nb-danger: #ff6b6b;
-  --nb-danger-soft: rgba(255, 107, 107, 0.12);
-  --nb-info: #5cb8ff;
-  --nb-info-soft: rgba(92, 184, 255, 0.12);
-  --nb-focus: #ffc42e;
-  --nb-scrim: rgba(4, 5, 8, 0.64);
+  --nb-bg: #151312;
+  --nb-surface: #1d1a18;
+  --nb-raised: #272321;
+  --nb-sunken: #0f0d0c;
+  --nb-line: #332e2b;
+  --nb-line-strong: #443e3a;
+  --nb-ink: #f7f2ee;
+  --nb-muted: #b5aca6;
+  --nb-subtle: #8f8580;
+  --nb-brand: #ff5a36;
+  --nb-brand-pressed: #e8431f;
+  --nb-on-brand: #1a0d08;
+  --nb-brand-text: #ff7a5c;
+  --nb-brand-soft: rgba(255, 90, 54, 0.14);
+  --nb-accent: #ff5a36;
+  --nb-on-accent: #1a0d08;
+  --nb-secondary: #2e2926;
+  --nb-on-secondary: #f7f2ee;
+  --nb-inverse: #f7f2ee;
+  --nb-on-inverse: #1e1a18;
+  --nb-success: #3dd68c;
+  --nb-success-soft: rgba(61, 214, 140, 0.12);
+  --nb-warning: #f4b740;
+  --nb-warning-soft: rgba(244, 183, 64, 0.12);
+  --nb-danger: #ff6b8b;
+  --nb-danger-soft: rgba(255, 107, 139, 0.12);
+  --nb-info: #6cb4ff;
+  --nb-info-soft: rgba(108, 180, 255, 0.12);
+  --nb-focus: #ff7a5c;
+  --nb-scrim: rgba(8, 6, 5, 0.66);
   --nb-shadow-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
   --nb-shadow-2: 0 8px 24px rgba(0, 0, 0, 0.4);
   --nb-shadow-3: 0 24px 64px rgba(0, 0, 0, 0.55);
 }
 
-/* Light */
+/* Light: warm white */
 [data-theme='light'] {
   color-scheme: light;
-  --nb-bg: #f4f5f7;
+  --nb-bg: #f8f5f2;
   --nb-surface: #ffffff;
-  --nb-raised: #eceef2;
-  --nb-sunken: #e8eaef;
-  --nb-line: #e1e4ea;
-  --nb-line-strong: #ccd1da;
-  --nb-ink: #12151c;
-  --nb-muted: #4f5666;
-  --nb-subtle: #646b7a;
-  --nb-brand: #ffc42e;
-  --nb-brand-pressed: #f2b100;
-  --nb-on-brand: #14161b;
-  --nb-brand-text: #8a5d00;
-  --nb-brand-soft: #fff3cc;
-  --nb-inverse: #12151c;
-  --nb-on-inverse: #f4f5f7;
-  --nb-success: #0b7f4e;
-  --nb-success-soft: #ecf8f2;
-  --nb-warning: #b45309;
-  --nb-warning-soft: #fef5ea;
-  --nb-danger: #c92a2a;
-  --nb-danger-soft: #fdeaea;
-  --nb-info: #0b6bcb;
-  --nb-info-soft: #e5f1fc;
-  --nb-focus: #12151c;
-  --nb-scrim: rgba(18, 21, 28, 0.4);
-  --nb-shadow-1: 0 1px 2px rgba(18, 21, 28, 0.06), 0 1px 1px rgba(18, 21, 28, 0.04);
-  --nb-shadow-2: 0 6px 16px rgba(18, 21, 28, 0.08), 0 2px 4px rgba(18, 21, 28, 0.04);
-  --nb-shadow-3: 0 24px 56px rgba(18, 21, 28, 0.18);
+  --nb-raised: #f0ebe7;
+  --nb-sunken: #eae4df;
+  --nb-line: #e7e0da;
+  --nb-line-strong: #d2c9c2;
+  --nb-ink: #1e1a18;
+  --nb-muted: #5b534e;
+  --nb-subtle: #6f6661;
+  --nb-brand: #ff5a36;
+  --nb-brand-pressed: #e8431f;
+  --nb-on-brand: #1a0d08;
+  --nb-brand-text: #c23a1a;
+  --nb-brand-soft: #ffede7;
+  --nb-accent: #1e1a18;
+  --nb-on-accent: #f8f5f2;
+  --nb-secondary: #1e1a18;
+  --nb-on-secondary: #f8f5f2;
+  --nb-inverse: #1e1a18;
+  --nb-on-inverse: #f8f5f2;
+  --nb-success: #0a7547;
+  --nb-success-soft: #eaf6ef;
+  --nb-warning: #9a5b00;
+  --nb-warning-soft: #fbf1e1;
+  --nb-danger: #c21f4b;
+  --nb-danger-soft: #fcebef;
+  --nb-info: #0a64be;
+  --nb-info-soft: #e8f1fb;
+  --nb-focus: #1e1a18;
+  --nb-scrim: rgba(30, 26, 24, 0.42);
+  --nb-shadow-1: 0 1px 2px rgba(30, 26, 24, 0.06), 0 1px 1px rgba(30, 26, 24, 0.04);
+  --nb-shadow-2: 0 6px 16px rgba(30, 26, 24, 0.08), 0 2px 4px rgba(30, 26, 24, 0.04);
+  --nb-shadow-3: 0 24px 56px rgba(30, 26, 24, 0.18);
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
     color-scheme: light;
-    --nb-bg: #f4f5f7;
+    --nb-bg: #f8f5f2;
     --nb-surface: #ffffff;
-    --nb-raised: #eceef2;
-    --nb-sunken: #e8eaef;
-    --nb-line: #e1e4ea;
-    --nb-line-strong: #ccd1da;
-    --nb-ink: #12151c;
-    --nb-muted: #4f5666;
-    --nb-subtle: #646b7a;
-    --nb-brand-text: #8a5d00;
-    --nb-brand-soft: #fff3cc;
-    --nb-inverse: #12151c;
-    --nb-on-inverse: #f4f5f7;
-    --nb-success: #0b7f4e;
-    --nb-success-soft: #ecf8f2;
-    --nb-warning: #b45309;
-    --nb-warning-soft: #fef5ea;
-    --nb-danger: #c92a2a;
-    --nb-danger-soft: #fdeaea;
-    --nb-info: #0b6bcb;
-    --nb-info-soft: #e5f1fc;
-    --nb-focus: #12151c;
-    --nb-scrim: rgba(18, 21, 28, 0.4);
-    --nb-shadow-1: 0 1px 2px rgba(18, 21, 28, 0.06), 0 1px 1px rgba(18, 21, 28, 0.04);
-    --nb-shadow-2: 0 6px 16px rgba(18, 21, 28, 0.08), 0 2px 4px rgba(18, 21, 28, 0.04);
-    --nb-shadow-3: 0 24px 56px rgba(18, 21, 28, 0.18);
+    --nb-raised: #f0ebe7;
+    --nb-sunken: #eae4df;
+    --nb-line: #e7e0da;
+    --nb-line-strong: #d2c9c2;
+    --nb-ink: #1e1a18;
+    --nb-muted: #5b534e;
+    --nb-subtle: #6f6661;
+    --nb-brand: #ff5a36;
+    --nb-brand-pressed: #e8431f;
+    --nb-on-brand: #1a0d08;
+    --nb-brand-text: #c23a1a;
+    --nb-brand-soft: #ffede7;
+    --nb-accent: #1e1a18;
+    --nb-on-accent: #f8f5f2;
+    --nb-secondary: #1e1a18;
+    --nb-on-secondary: #f8f5f2;
+    --nb-inverse: #1e1a18;
+    --nb-on-inverse: #f8f5f2;
+    --nb-success: #0a7547;
+    --nb-success-soft: #eaf6ef;
+    --nb-warning: #9a5b00;
+    --nb-warning-soft: #fbf1e1;
+    --nb-danger: #c21f4b;
+    --nb-danger-soft: #fcebef;
+    --nb-info: #0a64be;
+    --nb-info-soft: #e8f1fb;
+    --nb-focus: #1e1a18;
+    --nb-scrim: rgba(30, 26, 24, 0.42);
+    --nb-shadow-1: 0 1px 2px rgba(30, 26, 24, 0.06), 0 1px 1px rgba(30, 26, 24, 0.04);
+    --nb-shadow-2: 0 6px 16px rgba(30, 26, 24, 0.08), 0 2px 4px rgba(30, 26, 24, 0.04);
+    --nb-shadow-3: 0 24px 56px rgba(30, 26, 24, 0.18);
   }
 }
 

@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-/** The Nimbus "signal cloud": four bars clipped by a cloud. Sunbreak on dark, ink on light (per the brand kit). */
+/** The Nimbus "signal cloud": four bars clipped by a cloud. Flare on both themes (per the brand kit v2.0). */
 export function Mark({ className = 'h-7 w-7' }: { className?: string }) {
   const id = useId().replace(/:/g, '');
   return (
