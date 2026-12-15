@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(143, 120, 255, 0.18), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(127, 216, 255, 0.08), transparent 60%),
+      #121433;
+  }
+  :focus-visible {
+    outline: 2px solid #ffc857;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: rgba(185, 167, 255, 0.35);
+  }
+  h1:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-line bg-surface/80 backdrop-blur-sm;
+  }
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply btn bg-accent text-bg hover:bg-[#cbbdff] active:bg-accent-strong;
+  }
+  .btn-ghost {
+    @apply btn border border-line bg-raised/40 text-ink hover:border-accent/60 hover:bg-raised;
+  }
+  .btn-quiet {
+    @apply inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-accent underline-offset-4 hover:underline;
+  }
+  .input {
+    @apply block w-full min-h-[48px] rounded-xl border border-line bg-bg/70 px-3.5 py-2.5 text-base text-ink placeholder:text-muted/60 transition-colors hover:border-muted/50 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40;
+  }
+  .input[aria-invalid='true'] {
+    @apply border-bad focus:ring-bad/40;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-semibold text-ink;
+  }
+  .hint {
+    @apply mt-1.5 text-sm text-muted;
+  }
+  .error {
+    @apply mt-1.5 flex items-start gap-1.5 text-sm font-medium text-bad;
+  }
+  .choice {
+    @apply relative flex cursor-pointer flex-col rounded-2xl border border-line bg-raised/30 p-4 text-left transition-colors hover:border-accent/50 hover:bg-raised/60;
+  }
+  .choice:has(input:checked),
+  .choice[data-selected='true'] {
+    @apply border-accent bg-raised/80 ring-1 ring-accent;
+  }
+  .choice:has(input:focus-visible) {
+    outline: 2px solid #ffc857;
+    outline-offset: 2px;
+  }
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.14em] text-accent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+dialog::backdrop {
+  background: rgba(8, 9, 30, 0.72);
+  backdrop-filter: blur(3px);
+}
