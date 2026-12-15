@@ -15,6 +15,7 @@ export function EsimInstall({
   doneTitle = 'Profile installed',
   doneBody = 'Your eSIM is on the phone and your line is live.',
   showQr = true,
+  remote,
 }: {
   status: EsimStatus;
   activationCode: string;
@@ -23,6 +24,8 @@ export function EsimInstall({
   doneTitle?: string;
   doneBody?: string;
   showQr?: boolean;
+  /** Server-driven install (live API): progress comes from the order stream, not a timer. */
+  remote?: { progress: number; failed: string | null; onRetry: () => void; retrying: boolean };
 }) {
   const [progress, setProgress] = useState(0);
   const [phase, setPhase] = useState('');
@@ -30,7 +33,7 @@ export function EsimInstall({
 
   useEffect(() => {
     // A download cut short by a reload starts over.
-    if (status === 'downloading') onStatus('idle');
+    if (status === 'downloading' && !remote) onStatus('idle');
     return () => window.clearInterval(timer.current);
     // Run once on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,13 +70,34 @@ export function EsimInstall({
           </div>
         )}
         <div aria-live="polite">
-          {status === 'idle' && (
+          {remote?.failed && (
+            <div className="rounded-md bg-danger-soft p-4 text-sm">
+              <p className="flex items-center gap-2 font-semibold">
+                <Icon name="alert" className="h-4 w-4 text-danger" />
+                The eSIM didn't install
+              </p>
+              <p className="mt-1 text-muted">{remote.failed} Your line is safe. Try the install again.</p>
+              <button type="button" className="btn-secondary btn-sm mt-3" onClick={remote.onRetry} disabled={remote.retrying}>
+                <Icon name="refresh" className="h-4 w-4" />
+                {remote.retrying ? 'Retrying…' : 'Try the install again'}
+              </button>
+            </div>
+          )}
+          {remote && !remote.failed && status !== 'installed' && (
+            <div>
+              <ProgressBar value={remote.progress} label="eSIM download" />
+              <p className="mt-2 text-sm text-muted">
+                {remote.progress < 25 ? 'Requesting your eSIM profile' : remote.progress < 70 ? 'Downloading eSIM profile' : 'Installing profile'}…
+              </p>
+            </div>
+          )}
+          {!remote && status === 'idle' && (
             <button type="button" className="btn-primary" onClick={install}>
               <Icon name="download" className="h-4 w-4" />
               {installLabel}
             </button>
           )}
-          {status === 'downloading' && (
+          {!remote && status === 'downloading' && (
             <div>
               <ProgressBar value={progress} label="eSIM download" />
               <p className="mt-2 text-sm text-muted">{phase || 'Connecting to profile server'}…</p>

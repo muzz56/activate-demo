@@ -1,10 +1,11 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FLOW_STEPS, flowStarted, initialFlow, resumeStep, useStore } from '../store/useStore';
 import { PageTitle } from '../components/PageTitle';
-import { Amount, Figure, Icon } from '../components/ui';
+import { Amount, Figure, Icon, Notice, Spinner } from '../components/ui';
 import { Mark } from '../components/Logo';
 import { PLANS, fmtAllowance } from '../data/catalog';
-import { seedExistingAccount } from '../store/seed';
+import { getSource, sourceSwitchUrl, useSourceStatus } from '../data';
 
 const PAID = PLANS.filter((p) => !p.trialDays);
 
@@ -79,14 +80,46 @@ export function Landing() {
   const started = flowStarted(state);
   const next = resumeStep(state);
   const nextTitle = FLOW_STEPS.find((s) => s.id === next)?.title ?? '';
+  const live = useSourceStatus((s) => s.kind === 'api');
 
-  const explore = (to = '/account') => {
-    if (!state.account) {
-      setAccount(seedExistingAccount('sam@nimbus.example', 'Sam Okafor'));
-      setFlow({ ...initialFlow });
+  const [exploring, setExploring] = useState<'hero' | 'list' | null>(null);
+  const [exploreError, setExploreError] = useState<{ from: 'hero' | 'list'; message: string; to: string; api: boolean } | null>(null);
+
+  const explore = async (to = '/account', from: 'hero' | 'list' = 'hero') => {
+    if (state.account) return navigate(to);
+    setExploring(from);
+    setExploreError(null);
+    const source = await getSource();
+    const r = await source.explore();
+    setExploring(null);
+    if (!r.ok) {
+      setExploreError({ from, message: r.error, to, api: source.kind === 'api' });
+      return;
     }
+    setAccount(r.value);
+    setFlow({ ...initialFlow });
     navigate(to);
   };
+
+  const errorNotice = (from: 'hero' | 'list') =>
+    exploreError?.from === from && (
+      <div className="mt-5 max-w-[34rem]">
+        <Notice tone="bad" title="We couldn't open the demo account" role="alert">
+          <p>{exploreError.message}</p>
+          <span className="mt-1 flex flex-wrap gap-x-4">
+            <button type="button" className="btn-quiet -ml-1" onClick={() => void explore(exploreError.to, from)}>
+              <Icon name="refresh" className="h-4 w-4" />
+              Try again
+            </button>
+            {exploreError.api && (
+              <a href={sourceSwitchUrl('mock')} className="btn-quiet">
+                Use the offline demo
+              </a>
+            )}
+          </span>
+        </Notice>
+      </div>
+    );
 
   return (
     <div>
@@ -124,11 +157,13 @@ export function Landing() {
                 </Link>
               )}
               {!state.account && (
-                <button type="button" className="btn-quiet" onClick={() => explore()}>
-                  Explore an existing account
+                <button type="button" className="btn-quiet" onClick={() => void explore()} disabled={!!exploring}>
+                  {exploring === 'hero' && <Spinner />}
+                  {exploring === 'hero' ? 'Opening the account…' : 'Explore an existing account'}
                 </button>
               )}
             </div>
+            {errorNotice('hero')}
             <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
               {['5G+ where available', 'eSIM in about a minute', 'Wi-Fi calling included'].map((t) => (
                 <li key={t} className="flex items-center gap-2">
@@ -198,7 +233,9 @@ export function Landing() {
               What you can try here
             </h2>
             <p className="mt-2 max-w-[34rem] text-muted">
-              This is a portfolio demo. Everything runs in your browser with made-up data, and the demo controls let you trigger edge cases like an expired quote.
+              {live
+                ? 'This is a portfolio demo backed by a live Nimbus API with made-up data. The demo controls let you trigger edge cases like an expired quote.'
+                : 'This is a portfolio demo. Everything runs in your browser with made-up data, and the demo controls let you trigger edge cases like an expired quote.'}
             </p>
           </div>
           <ul className="panel divide-y divide-line p-0">
@@ -220,7 +257,13 @@ export function Landing() {
                       {inner}
                     </Link>
                   ) : (
-                    <button type="button" className={cls} onClick={() => explore(j.action === 'upgrade' ? '/account/upgrade' : '/account')}>
+                    <button
+                      type="button"
+                      className={`${cls} disabled:cursor-progress`}
+                      disabled={!!exploring}
+                      aria-busy={exploring === 'list' || undefined}
+                      onClick={() => void explore(j.action === 'upgrade' ? '/account/upgrade' : '/account', 'list')}
+                    >
                       {inner}
                     </button>
                   )}
@@ -228,6 +271,7 @@ export function Landing() {
               );
             })}
           </ul>
+          {errorNotice('list')}
         </div>
       </section>
     </div>

@@ -35,6 +35,9 @@ export const initialFlow: Flow = {
   promoCode: null,
   orderId: null,
   notice: null,
+  order: null,
+  submitKey: null,
+  source: null,
 };
 
 export const initialUpgrade: UpgradeDraft = {
@@ -71,7 +74,7 @@ export const useStore = create<State & Actions>()(
     }),
     {
       name: STORAGE_KEY,
-      version: 3,
+      version: 4,
       storage: createJSONStorage(() => localStorage),
       // Older saved shapes are simply discarded.
       migrate: () => initialState as State & Actions,

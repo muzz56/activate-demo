@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Field, Icon } from './ui';
+import { Field, Icon, Spinner } from './ui';
 import { US_STATES } from '../data/catalog';
 import { digitsOnly } from '../lib/luhn';
 import type { Address } from '../store/types';
@@ -34,6 +34,7 @@ export function AddressForm({
 }) {
   const [a, setA] = useState<Address>(initial);
   const [errors, setErrors] = useState<Errors>({});
+  const [busy, setBusy] = useState(false);
   const set = (k: keyof Address, v: string) => {
     setA((x) => ({ ...x, [k]: v }));
     if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined }));
@@ -47,7 +48,11 @@ export function AddressForm({
       document.getElementById(`${idPrefix}-${first}`)?.focus();
       return;
     }
-    void onSubmit(a);
+    const pending = onSubmit(a);
+    if (pending) {
+      setBusy(true);
+      void pending.finally(() => setBusy(false));
+    }
   };
   return (
     <form onSubmit={submit} noValidate>
@@ -84,7 +89,8 @@ export function AddressForm({
         <Field id={`${idPrefix}-zip`} className="sm:col-span-2" label="ZIP code" inputMode="numeric" autoComplete="postal-code" value={a.zip} error={errors.zip} onChange={(e) => set('zip', digitsOnly(e.target.value).slice(0, 5))} />
       </div>
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button type="submit" className="btn-primary">
+        <button type="submit" className="btn-primary" disabled={busy}>
+          {busy && <Spinner />}
           {submitLabel}
         </button>
         <button

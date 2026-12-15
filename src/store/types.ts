@@ -1,5 +1,6 @@
 import type { CardBrand } from '../lib/cards';
 import type { Condition, SimOption } from '../data/catalog';
+import type { LiveOrder, OrderStatus, SourceKind } from '../data/source';
 
 export type EsimStatus = 'idle' | 'downloading' | 'installed';
 export type AccountStatus = 'active' | 'suspended' | 'payment_due';
@@ -36,12 +37,24 @@ export interface PaymentMethod {
   name: string;
 }
 
+/** Server-side pricing for a quote, in dollars. Only set when the live API priced it. */
+export interface ServerPricing {
+  lines: { label: string; detail?: string; amount: number; monthly: boolean }[];
+  discount: number;
+  tax: number;
+  dueToday: number;
+  monthly: number;
+  balanceCredit: number;
+  promo: { code: string; label: string } | null;
+}
+
 export interface Quote {
   id: string;
   planId: string;
   simOption: SimOption;
   createdAt: number;
   expiresAt: number;
+  pricing?: ServerPricing;
 }
 
 export interface Flow {
@@ -55,6 +68,12 @@ export interface Flow {
   promoCode: string | null;
   orderId: string | null;
   notice: string | null;
+  /** The live order after checkout (status and eSIM progress). */
+  order: LiveOrder | null;
+  /** Idempotency key for the current checkout attempt; reused on every retry. */
+  submitKey: string | null;
+  /** Which data source this journey started on. A journey never crosses sources. */
+  source: SourceKind | null;
 }
 
 export interface Txn {
@@ -119,6 +138,9 @@ export interface PhoneOrder {
   delivery: { kind: 'ship'; address: Address } | { kind: 'pickup'; storeId: string };
   stage: number; // 0 ordered, 1 shipped/ready, 2 delivered/picked up, 3 activated
   transfer: EsimStatus;
+  /** Order number and status as the data source reports them. */
+  number?: string;
+  status?: OrderStatus;
 }
 
 export interface Account {
@@ -147,13 +169,17 @@ export interface Account {
   orders: PhoneOrder[];
   protection: boolean;
   extraLines: { label: string; number: string }[];
+  /** Which data source this account came from. */
+  source?: SourceKind;
+  /** The server's upgrade decision, when the live API supplied one. */
+  upgradeCheck?: { eligible: boolean; reason: string | null } | null;
 }
 
 export interface UpgradeDraft {
   deviceId: string | null;
   colorId: string;
   storageGb: number;
-  tradeIn: { modelId: string; condition: Condition; credit: number } | null;
+  tradeIn: { modelId: string; condition: Condition; credit: number; quoteId?: string | null } | null;
   tradeInDone: boolean;
   financing: boolean;
   downPayment: number;

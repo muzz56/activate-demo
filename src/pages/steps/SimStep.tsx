@@ -1,11 +1,11 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { QUOTE_TTL_MS, simBlocker, simValid, useStore } from '../../store/useStore';
+import { simBlocker, simValid, useStore } from '../../store/useStore';
 import { StepActions, StepLayout } from '../../components/StepLayout';
 import { Field, Icon, LiveRegion, Notice, Spinner, type IconName } from '../../components/ui';
 import { SIM_OPTIONS, type SimOption } from '../../data/catalog';
-import { digitsOnly, luhnValid, sampleIccid } from '../../lib/luhn';
-import { latency, randomId } from '../../lib/sim';
+import { digitsOnly, luhnValid } from '../../lib/luhn';
+import { useSource } from '../../data/useSource';
 import { groupDigits, money } from '../../lib/format';
 
 export function validateIccid(raw: string): string | null {
@@ -25,15 +25,16 @@ export function SimStep() {
   const setFlow = useStore((s) => s.setFlow);
   const navigate = useNavigate();
 
-  const freshQuote = (option: SimOption) => {
-    const now = Date.now();
-    return { id: randomId('Q-', 8), planId: flow.planId!, simOption: option, createdAt: now, expiresAt: now + QUOTE_TTL_MS };
-  };
+  const source = useSource();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const choose = (option: SimOption) => {
+    setError(null);
     setFlow((f) => ({
       sim: { option, iccid: option === f.sim.option ? f.sim.iccid : '', checked: option === f.sim.option ? f.sim.checked : false },
-      quote: freshQuote(option),
+      // The quote is priced for one SIM option, so a new choice is re-quoted on Continue.
+      quote: f.quote && f.quote.simOption === option ? f.quote : null,
       address: option === 'ship' ? f.address : null,
       notice: null,
     }));
@@ -43,9 +44,19 @@ export function SimStep() {
   const opt = flow.sim.option;
   const ready = !!opt && !simBlocker(opt, flow.planId, dev) && (opt !== 'have' || flow.sim.checked);
 
-  const next = () => {
-    // Re-confirming after an expired quote issues a fresh one.
-    if (!simValid(state) && opt) setFlow({ quote: freshQuote(opt), notice: null });
+  const next = async () => {
+    if (!opt || !source) return;
+    if (simValid(state)) return navigate('/activate/device');
+    // A new or expired quote is priced again by the data source.
+    setSaving(true);
+    setError(null);
+    const r = await source.createQuote({ planId: flow.planId!, simOption: opt, iccid: flow.sim.iccid, previous: flow.quote });
+    setSaving(false);
+    if (!r.ok) {
+      setError(r.error);
+      return;
+    }
+    setFlow({ quote: r.value, notice: null, source: source.kind, promoCode: r.value.pricing ? (r.value.pricing.promo?.code ?? null) : flow.promoCode });
     navigate('/activate/device');
   };
 
@@ -116,12 +127,21 @@ export function SimStep() {
         </p>
       )}
 
+      {error && (
+        <div className="mt-5">
+          <Notice tone="bad" title="We couldn't save your SIM choice" role="alert">
+            {error} Your choice is still selected, so use Continue to try again.
+          </Notice>
+        </div>
+      )}
       <StepActions>
-        <button type="button" className="btn-primary" disabled={!ready} onClick={next}>
-          Continue
-          <Icon name="arrowRight" className="h-4 w-4" />
+        <button type="button" className="btn-primary" disabled={!ready || saving || !source} onClick={() => void next()}>
+          {saving && <Spinner />}
+          {saving ? 'Saving your quote…' : 'Continue'}
+          {!saving && <Icon name="arrowRight" className="h-4 w-4" />}
         </button>
       </StepActions>
+      <LiveRegion message={saving ? 'Saving your quote' : ''} />
     </StepLayout>
   );
 }
@@ -133,6 +153,7 @@ function HaveSimPanel() {
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const source = useSource();
   const setSim = (patch: Partial<typeof sim>) => setFlow((f) => ({ sim: { ...f.sim, ...patch } }));
 
   const submit = async (e: FormEvent) => {
@@ -143,9 +164,15 @@ function HaveSimPanel() {
       inputRef.current?.focus();
       return;
     }
+    if (!source) return;
     setChecking(true);
-    await latency();
+    const r = await source.checkSim(digitsOnly(value));
     setChecking(false);
+    if (!r.ok) {
+      setError(r.error);
+      inputRef.current?.focus();
+      return;
+    }
     setSim({ iccid: digitsOnly(value), checked: true });
   };
 
@@ -173,7 +200,8 @@ function HaveSimPanel() {
               type="button"
               className="link text-sm"
               onClick={() => {
-                setValue(groupDigits(sampleIccid()));
+                if (!source) return;
+                setValue(groupDigits(source.sampleIccid()));
                 setError(null);
                 setSim({ checked: false });
               }}

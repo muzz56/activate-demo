@@ -25,10 +25,21 @@ export function checkPromo(code: string, flow: Pick<Flow, 'planId' | 'sim'>): Pr
   return { ok: true, label: promo.label };
 }
 
-/** Activation order: what is due today and what recurs monthly. */
-export function quote(f: Pick<Flow, 'planId' | 'device' | 'sim' | 'promoCode'>) {
-  const items: LineItem[] = [];
+/**
+ * Activation order: what is due today and what recurs monthly. When the live API has priced
+ * the quote, its numbers win; otherwise the order is priced here, in the browser.
+ */
+export function quote(f: Pick<Flow, 'planId' | 'device' | 'sim' | 'promoCode'> & { quote?: Flow['quote'] }) {
   const plan = planById(f.planId);
+  const server = f.quote?.pricing;
+  if (server && f.quote?.planId === f.planId) {
+    // Discounts and credits arrive as negative lines too; the summary shows those from `promo`.
+    const items: LineItem[] = server.lines.filter((l) => l.amount >= 0).map((l) => ({ label: l.label, detail: l.detail, amount: l.amount, monthly: l.monthly }));
+    const subtotal = round2(server.dueToday - server.tax);
+    const promo: { code: string; label: string } | null = server.promo;
+    return { items, discount: server.discount, voucher: server.balanceCredit, promo, subtotal, tax: server.tax, total: server.dueToday, monthly: server.monthly, plan };
+  }
+  const items: LineItem[] = [];
   if (plan)
     items.push(
       plan.trialDays
@@ -56,12 +67,13 @@ export function quote(f: Pick<Flow, 'planId' | 'device' | 'sim' | 'promoCode'>) 
 
   let discount = 0;
   let voucher = 0;
-  const promo = f.promoCode ? CHECKOUT_PROMOS.find((x) => x.code === f.promoCode) : null;
-  if (promo && plan) {
-    if (promo.kind === 'amount') discount = Math.min(plan.price, promo.value);
-    if (promo.kind === 'percent') discount = round2((plan.price * promo.value) / 100);
-    if (promo.kind === 'freesim' && f.sim.option === 'ship') discount = SIM_OPTIONS.ship.price;
-    if (promo.kind === 'voucher') voucher = promo.value;
+  const found = f.promoCode ? CHECKOUT_PROMOS.find((x) => x.code === f.promoCode) : null;
+  const promo: { code: string; label: string } | null = found ?? null;
+  if (found && plan) {
+    if (found.kind === 'amount') discount = Math.min(plan.price, found.value);
+    if (found.kind === 'percent') discount = round2((plan.price * found.value) / 100);
+    if (found.kind === 'freesim' && f.sim.option === 'ship') discount = SIM_OPTIONS.ship.price;
+    if (found.kind === 'voucher') voucher = found.value;
   }
   const subtotal = round2(items.reduce((sum, i) => sum + i.amount, 0) - discount);
   const tax = round2(subtotal * TAX_RATE);

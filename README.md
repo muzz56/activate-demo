@@ -1,6 +1,6 @@
 # Activate: prepaid activation and self-serve account demo
 
-A browser-only demo of the full customer journey for **Nimbus Mobile**, a made-up prepaid carrier: choose a plan, sign in, pick a SIM, pay with a test card, finish in the app, then manage everything from an account area, including a complete phone upgrade.
+A demo of the full customer journey for **Nimbus Mobile**, a made-up prepaid carrier: choose a plan, sign in, pick a SIM, pay with a test card, finish in the app, then manage everything from an account area, including a complete phone upgrade. It runs against the live [Nimbus API](https://github.com/muzz56/nimbus-api) and falls back to an offline demo in the browser when the API can't be reached.
 
 **Live demo: https://muzz56.github.io/activate-demo/**
 
@@ -47,12 +47,12 @@ The critique behind the redesign is in [`docs/design-critique.md`](docs/design-c
 ### Activation (new customer)
 
 1. **Plan:** four plan cards led by the data allowance, with network, speed, price and perks. The most picked plan is highlighted, and a $0 free trial sits below.
-2. **Sign in or create an account** (simulated email link, no passwords). An email that already has a line branches to "You already have an active line, go to your account".
+2. **Sign in or create an account** with a 6-digit emailed code, no passwords. The demo shows the code on screen instead of emailing it. An email that already has a line branches to "You already have an active line, go to your account".
 3. **SIM choice:** eSIM (instant), ship me a SIM ($5) or "I already have a SIM" (20-digit number with a Luhn check). Options can be unavailable and show as disabled cards with the reason, for example no shipped SIM on the free trial.
 4. **Your phone (optional):** bring your own with an IMEI compatibility check, buy a phone with colour, storage and 0% financing, or skip.
 5. **Shipping address:** only for the shipped SIM.
 6. **Payment:** order summary (plan, SIM, phone, tax), promo or voucher code, and card registration with a test card.
-7. **Confirmation:** "You're in!" with your new number, then "finish in the app" with a QR code, app badges and, for eSIM, the profile install with a progress meter.
+7. **Confirmation:** "You're in!" with your new number and live order status, then "finish in the app" with a QR code, app badges and, for eSIM, the profile install with a progress meter driven by the server.
 8. **Resume:** progress and a 30-minute quote live in `localStorage`. Coming back resumes at the saved step. If the quote expired or the chosen SIM option became unavailable, you are sent back to SIM choice with a notice.
 
 ### Account
@@ -70,15 +70,32 @@ The critique behind the redesign is in [`docs/design-critique.md`](docs/design-c
 
 ### Phone upgrade (existing customer)
 
-Eligibility check (current phone, months with Nimbus, "not yet eligible, eligible on <date>") → browse with brand and price filters → phone detail with colour and storage → trade-in estimate by model and condition → pay in full or 24 months at 0% APR with a down payment slider and the monthly total including the plan → keep or switch plan, optional protection → review with ship-to-address or pick up in store and a test card → order tracker (Ordered → Shipped → Delivered → Activate new phone) ending with an eSIM transfer to the new phone.
+Eligibility check (current phone, months with Nimbus, "not yet eligible, eligible on <date>") → browse with brand and price filters → phone detail with colour and storage → trade-in estimate by model and condition → pay in full or 24 months at 0% APR with a down payment slider and the monthly total including the plan → keep or switch plan, optional protection → review with ship-to-address or pick up in store and a test card → order tracker (Ordered → Shipped → Delivered → Activate new phone) that follows the order live, ending with an eSIM transfer to the new phone.
 
 ## Try it quickly
 
-- **New customer:** See plans → Free trial → "a new customer" → eSIM → Skip → card `4242 4242 4242 4242`.
-- **Existing customer:** "Explore an existing account" on the home page, or sign in as `sam@nimbus.example`. That account is eligible for an upgrade.
+- **New customer:** See plans → Free trial → "a new customer" → Email me a code → Fill it in → eSIM → Skip → card `4242 4242 4242 4242`.
+- **Existing customer:** "Explore an existing account" on the home page, or sign in as `alex@nimbus.example` (`sam@nimbus.example` in the offline demo). That account is eligible for an upgrade.
+- **Offline demo:** add `?mock` to the URL, or pick "Use the offline demo instead" from the data source label in the top strip.
 - **Demo controls** (bottom-left button): expire the saved quote, take eSIM or shipped SIMs offline, change the account status or force upgrade eligibility.
 - **Test codes:** `WELCOME10`, `HALFOFF`, `FREESIM` and `VOUCHER25` at checkout; `LOYAL5`, `DATA5`, `GIFT10` in the account.
-- **Test cards:** only published payment test numbers work. `4000 0000 0000 0002` always declines. Any other number is refused, and no payment API is ever called.
+- **Test cards:** only published payment test numbers work. `4000 0000 0000 0002` always declines. Any other number is refused. Cards are tokenized by the API's mock payments service, so no real payment provider is ever called.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A["Activate<br/>React SPA on GitHub Pages"] -- "GraphQL over HTTPS<br/>order status over SSE" --> B["Nimbus API<br/>GraphQL Yoga on Vercel<br/>plus mock payments service"]
+  B -- "Prisma" --> C[("Neon Postgres")]
+```
+
+- **One data interface:** every screen talks to a `NimbusSource` ([`src/data/source.ts`](src/data/source.ts)). The live implementation ([`api-source.ts`](src/data/api-source.ts)) calls the API; the offline one ([`mock-source.ts`](src/data/mock-source.ts)) is the original in-browser simulation.
+- **Picking a source:** on load the app checks `/api/health`, allowing up to 10 seconds for a sleeping database to wake. If it fails, or the URL has `?mock`, the whole session uses the offline demo. A small label in the top strip says which one you're on and lets you switch.
+- **Shared contract:** the GraphQL operations and schema come from the API's `packages/client`. GraphQL Code Generator turns them into typed documents ([`src/data/gql/`](src/data/gql/)), so a schema change breaks the build instead of the page. Run `npm run codegen` after updating them.
+- **Small client, no Apollo:** a fetch-based client ([`src/data/client.ts`](src/data/client.ts)) adds the bearer token, refreshes it once on `UNAUTHENTICATED`, and maps errors and rate limits to plain-language messages.
+- **Payments:** the card goes straight to the mock payments endpoint and only the token reaches GraphQL.
+- **Order status:** streamed over server-sent events, with polling every 2 seconds when a stream drops or isn't available (`?poll` forces it).
+- **Still local:** add-ons checkout, add funds, account promo codes, number transfers and referrals run in the browser in both modes, since the API doesn't cover them yet.
 
 ## Stack
 
@@ -87,11 +104,12 @@ Eligibility check (current phone, months with Nimbus, "not yet eligible, eligibl
 - Schibsted Grotesk and Instrument Sans via Fontsource, Lucide icons
 - React Router 6 with hash routing, so GitHub Pages needs no rewrites
 - Zustand with `persist` (localStorage) for the flow, account, upgrade draft and demo toggles
+- GraphQL Code Generator (client preset, string documents) and a small fetch client, with SSE for live order status
 - `qrcode` for QR codes drawn in the browser
 - Vitest unit tests for the Luhn and test-card rules
 - Deployed as a static build on GitHub Pages
 
-No backend, no API keys and no paid services. Everything runs in the browser with simulated network latency.
+No API keys and no paid services. The API URL is public and set in `.env`; the offline demo needs no network at all.
 
 ## Accessibility
 
@@ -117,6 +135,7 @@ npm run build
 ```
 src/
   data/catalog.ts          fictional plans, SIM options, phones, trade-ins, add-ons, promos, stores
+  data/                    NimbusSource interface, live API and offline sources, fetch client, codegen output
   store/                   Zustand store, step gating and resume rules, seed accounts
   lib/                     Luhn, test cards, pricing, formatting, fake latency
   theme/                   Nimbus brand tokens (CSS variables) and the light/dark theme hook

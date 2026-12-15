@@ -1,20 +1,31 @@
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useStore, initialFlow } from '../../store/useStore';
 import { PageTitle } from '../../components/PageTitle';
-import { Icon } from '../../components/ui';
-import { DEMO_CUSTOMERS } from '../../data/catalog';
-import { seedExistingAccount } from '../../store/seed';
+import { Icon, Notice, Spinner } from '../../components/ui';
+import { getSource } from '../../data';
 
 export function AlreadyActive() {
   const location = useLocation();
   const navigate = useNavigate();
   const setAccount = useStore((s) => s.setAccount);
   const setFlow = useStore((s) => s.setFlow);
-  const email = (location.state as { email?: string } | null)?.email ?? 'sam@nimbus.example';
-  const customer = DEMO_CUSTOMERS[email] ?? { name: 'Sam Okafor' };
+  const passed = location.state as { email?: string; name?: string } | null;
+  const email = passed?.email ?? 'sam@nimbus.example';
+  const customer = { name: passed?.name ?? 'Sam Okafor' };
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const goToAccount = () => {
-    setAccount(seedExistingAccount(email, customer.name));
+  const goToAccount = async () => {
+    setBusy(true);
+    setError(null);
+    const r = await (await getSource()).loadAccount({ email, name: customer.name });
+    setBusy(false);
+    if (!r.ok) {
+      setError(r.error);
+      return;
+    }
+    setAccount(r.value);
     setFlow({ ...initialFlow });
     navigate('/account');
   };
@@ -32,14 +43,22 @@ export function AlreadyActive() {
         upgrade your phone from your account.
       </p>
       <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <button type="button" className="btn-primary" onClick={goToAccount}>
-          Go to my account
-          <Icon name="arrowRight" className="h-4 w-4" />
+        <button type="button" className="btn-primary" onClick={() => void goToAccount()} disabled={busy}>
+          {busy ? <Spinner /> : null}
+          {busy ? 'Opening your account…' : 'Go to my account'}
+          {!busy && <Icon name="arrowRight" className="h-4 w-4" />}
         </button>
         <button type="button" className="btn-quiet" onClick={() => navigate('/activate/signin')}>
           Use a different email
         </button>
       </div>
+      {error && (
+        <div className="mt-6">
+          <Notice tone="bad" title="We couldn't open your account" role="alert">
+            {error} Use Go to my account to try again.
+          </Notice>
+        </div>
+      )}
     </div>
   );
 }

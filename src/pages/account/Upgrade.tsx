@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
-import { useStore, type Address } from '../../store/useStore';
+import { useStore, type Address, type PhoneOrder } from '../../store/useStore';
 import { Stepper } from '../../components/Stepper';
 import { PlanCard } from '../../components/PlanCard';
 import { AddressForm, emptyAddress } from '../../components/AddressForm';
-import { CardFields, tokenize, useCardForm } from '../../components/CardFields';
+import { CardFields, useCardForm } from '../../components/CardFields';
 import { PhoneRender } from '../../components/PhoneRender';
-import { Amount, Icon, LiveRegion, Notice, Spinner, Toggle } from '../../components/ui';
+import { Amount, Icon, LiveRegion, Notice, Skeleton, Spinner, Toggle } from '../../components/ui';
 import {
   BRANDS,
   CONDITIONS,
@@ -23,7 +23,7 @@ import {
   type Condition,
 } from '../../data/catalog';
 import { FINANCE_MONTHS, TAX_RATE, round2 } from '../../lib/pricing';
-import { latency, randomId } from '../../lib/sim';
+import { getSource, type UpgradeTotals } from '../../data';
 import { money, shortDate } from '../../lib/format';
 import { brandName } from '../../lib/cards';
 import { SectionHeader, cardLabel, txn } from './shared';
@@ -87,8 +87,13 @@ export function UpgradeRoutes() {
 
 function Eligibility() {
   const account = useStore((s) => s.account)!;
-  const forced = useStore((s) => s.dev.upgradeEligible);
-  const { months, eligible, eligibleOn } = eligibility(account.joinedAt, forced);
+  const forcedLocal = useStore((s) => s.dev.upgradeEligible);
+  // On the live API the server decides; the demo override only applies offline.
+  const server = account.upgradeCheck;
+  const forced = server ? false : forcedLocal;
+  const local = eligibility(account.joinedAt, forced);
+  const { months, eligibleOn } = local;
+  const eligible = server ? server.eligible : local.eligible;
   const openOrder = account.orders.find((o) => o.stage < 3);
   return (
     <div>
@@ -121,8 +126,10 @@ function Eligibility() {
               {forced && months < 12 ? 'Eligibility forced on from Demo controls. ' : ''}Get 0% APR financing over {FINANCE_MONTHS} months and an instant trade-in credit.
             </Notice>
           ) : (
-            <Notice tone="warm" title={`Not yet eligible. Eligible on ${shortDate(eligibleOn.toISOString())}`}>
-              Upgrades open after 12 months with Nimbus. To try this journey now, turn on "Force upgrade eligibility" in Demo controls.
+            <Notice tone="warm" title={server ? 'Not eligible right now' : `Not yet eligible. Eligible on ${shortDate(eligibleOn.toISOString())}`}>
+              {server
+                ? `${server.reason ?? 'Upgrades open after 12 months with Nimbus.'} Use Reset demo to start this account's story over.`
+                : 'Upgrades open after 12 months with Nimbus. To try this journey now, turn on "Force upgrade eligibility" in Demo controls.'}
             </Notice>
           )}
         </div>
@@ -130,7 +137,7 @@ function Eligibility() {
           <p className="mt-4 text-sm">
             You have a phone order in progress.{' '}
             <Link to={`/account/orders/${openOrder.id}`} className="link">
-              Track order {openOrder.id}
+              Track order {openOrder.number ?? openOrder.id}
             </Link>
           </p>
         )}
@@ -154,7 +161,7 @@ function Eligibility() {
 function useEligibleGuard() {
   const account = useStore((s) => s.account)!;
   const forced = useStore((s) => s.dev.upgradeEligible);
-  return eligibility(account.joinedAt, forced).eligible;
+  return account.upgradeCheck ? account.upgradeCheck.eligible : eligibility(account.joinedAt, forced).eligible;
 }
 
 function Swatches({ colors, size = 'sm' }: { colors: { id: string; name: string; hex: string }[]; size?: 'sm' }) {
@@ -372,11 +379,27 @@ function TradeIn() {
   const [want, setWant] = useState<boolean>(draft.tradeInDone ? !!draft.tradeIn : true);
   const [modelId, setModelId] = useState(draft.tradeIn?.modelId ?? TRADE_IN_MODELS[0].id);
   const [condition, setCondition] = useState<Condition>(draft.tradeIn?.condition ?? 'good');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   if (!draft.deviceId) return <Navigate to="/account/upgrade/phones" replace />;
   const credit = tradeInCredit(modelId, condition);
 
-  const next = () => {
-    setUpgrade({ tradeIn: want ? { modelId, condition, credit } : null, tradeInDone: true, downPayment: 0 });
+  const next = async () => {
+    if (!want) {
+      setUpgrade({ tradeIn: null, tradeInDone: true, downPayment: 0 });
+      navigate('/account/upgrade/pay');
+      return;
+    }
+    // The data source issues the binding quote; the estimate above is a preview.
+    setBusy(true);
+    setError(null);
+    const r = await (await getSource()).tradeInQuote(modelId, condition);
+    setBusy(false);
+    if (!r.ok) {
+      setError(r.error);
+      return;
+    }
+    setUpgrade({ tradeIn: { modelId, condition, credit: r.value.credit, quoteId: r.value.quoteId }, tradeInDone: true, downPayment: 0 });
     navigate('/account/upgrade/pay');
   };
 
@@ -422,10 +445,18 @@ function TradeIn() {
           </>
         )}
       </div>
+      {error && (
+        <div className="mt-5">
+          <Notice tone="bad" title="We couldn't lock in your trade-in" role="alert">
+            {error} Use Continue to try again.
+          </Notice>
+        </div>
+      )}
       <div className="mt-8 flex justify-end border-t border-line pt-6">
-        <button type="button" className="btn-primary w-full xs:w-auto" onClick={next}>
-          Continue to payment options
-          <Icon name="arrowRight" className="h-4 w-4" />
+        <button type="button" className="btn-primary w-full xs:w-auto" onClick={() => void next()} disabled={busy}>
+          {busy && <Spinner />}
+          {busy ? 'Getting your quote…' : 'Continue to payment options'}
+          {!busy && <Icon name="arrowRight" className="h-4 w-4" />}
         </button>
       </div>
     </div>
@@ -579,7 +610,13 @@ function Review() {
   const account = useStore((s) => s.account)!;
   const draft = useStore((s) => s.upgrade);
   const updateAccount = useStore((s) => s.updateAccount);
+  const setAccount = useStore((s) => s.setAccount);
   const navigate = useNavigate();
+  const [idempotencyKey] = useState(() => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`));
+  const [server, setServer] = useState<UpgradeTotals | null>(null);
+  const [pricing, setPricing] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [pricingError, setPricingError] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
   const [delivery, setDelivery] = useState<'ship' | 'pickup'>('ship');
   const [address, setAddress] = useState<Address | null>(account.address);
   const [editing, setEditing] = useState(!account.address);
@@ -588,9 +625,38 @@ function Review() {
   const form = useCardForm();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const local = upgradeQuote(draft, account.planId);
+
+  // The data source prices the order (the live API taxes the device up front); show its numbers.
+  useEffect(() => {
+    if (!draft.deviceId) return;
+    let live = true;
+    setPricing('loading');
+    void getSource()
+      .then((s) => s.upgradeTotals(draft, { price: local.price, credit: local.credit, down: local.down, monthlyDevice: local.monthlyDevice, dueToday: local.dueToday, tax: local.tax }))
+      .then((r) => {
+        if (!live) return;
+        if (r.ok) {
+          setServer(r.value);
+          setPricing('ready');
+        } else {
+          setPricingError(r.error);
+          setPricing('error');
+        }
+      });
+    return () => {
+      live = false;
+    };
+    // Re-price when the order itself changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft.deviceId, draft.colorId, draft.storageGb, draft.financing, draft.downPayment, draft.tradeIn?.quoteId, round]);
+
   if (!draft.planDone || !draft.deviceId) return <Navigate to="/account/upgrade/plan" replace />;
-  const q = upgradeQuote(draft, account.planId);
+  const t = server ?? { price: local.price, credit: local.credit, down: local.down, monthlyDevice: local.monthlyDevice, dueToday: local.dueToday, tax: local.tax };
+  const q = { ...local, ...t, monthlyTotal: round2((local.plan.trialDays ? 0 : local.plan.price) + t.monthlyDevice + (draft.protection ? PROTECTION.price : 0)) };
+  const priced = pricing === 'ready';
   const color = q.device!.colors.find((c) => c.id === draft.colorId);
+  const figure = (node: React.ReactNode, w = 'w-16') => (priced ? node : <Skeleton className={`inline-block h-4 ${w} align-middle`} />);
 
   const place = async () => {
     setError(null);
@@ -600,19 +666,29 @@ function Review() {
     }
     if (useNewCard && !form.validate()) return;
     setBusy(true);
-    let card = account.card;
-    if (useNewCard) {
-      const r = await tokenize(form.values);
-      if (!r.ok) {
-        setBusy(false);
-        setError(r.error);
-        return;
-      }
-      card = r.payment;
-    } else {
-      await latency(900, 1400);
+    const deliveryChoice: PhoneOrder['delivery'] = delivery === 'ship' ? { kind: 'ship', address: address! } : { kind: 'pickup', storeId };
+    const result = await (await getSource()).placeUpgrade({
+      account,
+      draft,
+      totals: { price: q.price, credit: q.credit, down: q.down, monthlyDevice: q.monthlyDevice, dueToday: q.dueToday, tax: q.tax },
+      delivery: deliveryChoice,
+      newCard: useNewCard ? form.values : null,
+      idempotencyKey,
+    });
+    if (!result.ok) {
+      setBusy(false);
+      setError(result.error);
+      return;
     }
-    const id = randomId('PO-', 8);
+    const { order, card, account: fresh } = result.value;
+    const id = order.id;
+    if (fresh) {
+      // Live API: the account comes back from the server, with the new order in it.
+      const orders = fresh.orders.some((o) => o.id === id) ? fresh.orders.map((o) => (o.id === id ? { ...o, delivery: deliveryChoice, tradeIn: draft.tradeIn } : o)) : [...fresh.orders, order];
+      setAccount({ ...fresh, orders, address: delivery === 'ship' && address ? address : fresh.address ?? account.address });
+      navigate(`/account/orders/${id}`);
+      return;
+    }
     updateAccount((a) => ({
       ...a,
       card,
@@ -620,26 +696,7 @@ function Review() {
       planId: draft.planId ?? a.planId,
       protection: a.protection || draft.protection,
       transactions: q.dueToday > 0 ? [...a.transactions, txn(`${q.device!.name} order ${id}`, q.dueToday, `${brandName[card.brand]} •••• ${card.last4}`, 'PO-')] : a.transactions,
-      orders: [
-        ...a.orders,
-        {
-          id,
-          placedAt: new Date().toISOString(),
-          deviceId: draft.deviceId!,
-          colorId: draft.colorId,
-          storageGb: draft.storageGb,
-          financing: draft.financing,
-          downPayment: q.down,
-          monthlyDevice: q.monthlyDevice,
-          dueToday: q.dueToday,
-          tradeIn: draft.tradeIn,
-          planId: draft.planId ?? a.planId,
-          protection: draft.protection,
-          delivery: delivery === 'ship' ? { kind: 'ship', address: address! } : { kind: 'pickup', storeId },
-          stage: 0,
-          transfer: 'idle',
-        },
-      ],
+      orders: [...a.orders, order],
     }));
     // The order page clears the draft once this screen has unmounted.
     navigate(`/account/orders/${id}`);
@@ -766,18 +823,18 @@ function Review() {
                     {color?.name}, {storageLabel(draft.storageGb)}
                   </span>
                 </dt>
-                <dd className="num">{money(q.price)}</dd>
+                <dd className="num">{figure(money(q.price))}</dd>
               </div>
               {q.credit > 0 && (
                 <div className="flex justify-between text-success">
                   <dt>Trade-in credit</dt>
-                  <dd className="num">−{money(q.credit)}</dd>
+                  <dd className="num">{figure(`−${money(q.credit)}`)}</dd>
                 </div>
               )}
               {draft.financing && (
                 <div className="flex justify-between">
                   <dt>Financed, 0% APR</dt>
-                  <dd className="num">{money(q.monthlyDevice)}/mo</dd>
+                  <dd className="num">{figure(`${money(q.monthlyDevice)}/mo`)}</dd>
                 </div>
               )}
               <div className="flex justify-between">
@@ -792,20 +849,28 @@ function Review() {
               )}
               <div className="flex justify-between border-t border-line pt-2 font-semibold">
                 <dt>Monthly total</dt>
-                <dd className="num">{money(q.monthlyTotal)}</dd>
+                <dd className="num">{figure(money(q.monthlyTotal))}</dd>
               </div>
               <div className="flex justify-between text-muted">
-                <dt>Tax on today's payment</dt>
-                <dd className="num">{money(q.tax)}</dd>
+                <dt>Tax due today</dt>
+                <dd className="num">{figure(money(q.tax), 'w-12')}</dd>
               </div>
               <div className="flex items-end justify-between pt-1">
                 <dt className="pb-1 font-semibold">Due today</dt>
-                <dd>
-                  <Amount value={q.dueToday} size="md" />
-                </dd>
+                <dd>{priced ? <Amount value={q.dueToday} size="md" /> : <Skeleton className="h-8 w-28" />}</dd>
               </div>
             </dl>
-            <button type="button" className="btn-primary mt-5 w-full" onClick={place} disabled={busy}>
+            {pricing === 'error' && (
+              <div className="mt-4">
+                <Notice tone="bad" title="We couldn't price this order" role="alert">
+                  {pricingError}{' '}
+                  <button type="button" className="link" onClick={() => setRound((r) => r + 1)}>
+                    Try again
+                  </button>
+                </Notice>
+              </div>
+            )}
+            <button type="button" className="btn-primary mt-5 w-full" onClick={place} disabled={busy || !priced}>
               {busy ? <Spinner /> : <Icon name="lock" className="h-4 w-4" />}
               {busy ? 'Placing order…' : `Place order${q.dueToday ? ` · ${money(q.dueToday)}` : ''}`}
             </button>

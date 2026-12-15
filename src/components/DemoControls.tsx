@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { STORAGE_KEY, useStore, type AccountStatus } from '../store/useStore';
 import { Dialog } from './Dialog';
 import { Icon, Toggle } from './ui';
+import { useSourceStatus } from '../data';
 
 /** Developer toggles for exercising edge cases: expired quotes, outages, status. */
 export function DemoControls() {
@@ -15,6 +16,7 @@ export function DemoControls() {
   const reset = useStore((s) => s.reset);
   const navigate = useNavigate();
   const [msg, setMsg] = useState('');
+  const live = useSourceStatus((s) => s.kind === 'api');
 
   const expire = () => {
     if (!flow.quote) return;
@@ -35,22 +37,26 @@ export function DemoControls() {
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title="Demo controls">
         <div className="space-y-5">
-          <p className="text-sm text-muted">Simulate the edge cases a real activation flow has to handle. Everything stays in this browser.</p>
+          <p className="text-sm text-muted">
+            Simulate the edge cases a real activation flow has to handle.{' '}
+            {live ? 'These switches change what this browser shows; the live service keeps its own rules.' : 'Everything stays in this browser.'}
+          </p>
           <div className="space-y-2">
             <p className="text-h3">Simulate an expired session</p>
             <p className="text-sm text-muted">Expires the saved quote. The next activation step sends you back to SIM choice with a notice.</p>
             <button type="button" className="btn-secondary" onClick={expire} disabled={!flow.quote || !!flow.orderId}>
               Expire saved quote
             </button>
-            {!flow.quote && <p className="text-xs text-muted">Choose a SIM option first to create a quote.</p>}
+            {!flow.quote && <p className="text-xs text-muted">Continue past SIM choice first to create a quote.</p>}
           </div>
           <Toggle checked={dev.esimUnavailable} onChange={(v) => setDev({ esimUnavailable: v })} label="eSIM unavailable" description="Marks eSIM as down for maintenance." />
           <Toggle checked={dev.shipUnavailable} onChange={(v) => setDev({ shipUnavailable: v })} label="SIM cards out of stock" description="Disables the ship-a-SIM option." />
           <Toggle
-            checked={dev.upgradeEligible}
+            checked={dev.upgradeEligible && !live}
             onChange={(v) => setDev({ upgradeEligible: v })}
             label="Force upgrade eligibility"
-            description="Lets a new line try the phone upgrade journey."
+            description={live ? 'Offline demo only. With live data, Nimbus decides who can upgrade.' : 'Lets a new line try the phone upgrade journey.'}
+            disabled={live}
           />
           {account && (
             <div>

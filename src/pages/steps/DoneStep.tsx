@@ -1,10 +1,14 @@
+import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useStore } from '../../store/useStore';
 import { StepLayout } from '../../components/StepLayout';
 import { QrCode } from '../../components/QrCode';
 import { AppBadges } from '../../components/AppBadges';
 import { EsimInstall } from '../../components/EsimInstall';
-import { Icon } from '../../components/ui';
+import { Icon, Notice } from '../../components/ui';
+import { quote } from '../../lib/pricing';
+import { getSource, type LiveOrder } from '../../data';
+import { useWatchOrder } from '../../data/useWatchOrder';
 import { planById } from '../../data/catalog';
 import { brandName } from '../../lib/cards';
 import { formatPhone, money } from '../../lib/format';
@@ -13,10 +17,39 @@ export function DoneStep() {
   const flow = useStore((s) => s.flow);
   const account = useStore((s) => s.account);
   const setFlow = useStore((s) => s.setFlow);
+  const setAccount = useStore((s) => s.setAccount);
+  const order = flow.order;
+  const live = !!order && order.transport !== 'local';
+  const [retrying, setRetrying] = useState(false);
+
+  const onUpdate = (o: LiveOrder) => {
+    const finished = o.isTerminal && !useStore.getState().flow.order?.isTerminal;
+    setFlow((f) => ({
+      order: o,
+      esim: o.esim ? { ...f.esim, activationCode: o.esim.activationCode || f.esim.activationCode, status: o.esim.status === 'INSTALLED' ? 'installed' : o.esim.status === 'FAILED' ? 'idle' : 'downloading' } : f.esim,
+    }));
+    // Once the line is live, pull the account again so the number and status are current.
+    if (finished) {
+      const current = useStore.getState().account;
+      if (current) void getSource().then((s) => s.refreshAccount(current).then((r) => r.ok && setAccount(r.value)));
+    }
+  };
+  const watch = useWatchOrder(live ? order : null, onUpdate);
+
   if (!account || !flow.orderId) return <Navigate to="/" replace />;
   const plan = planById(account.planId);
-  const paid = account.transactions.find((t) => t.id === flow.orderId)?.amount ?? 0;
+  const paid = account.transactions.find((t) => t.id === flow.orderId)?.amount ?? quote(flow).total;
   const option = flow.sim.option;
+  const esim = order?.esim;
+
+  const retryEsim = async () => {
+    if (!order) return;
+    setRetrying(true);
+    const r = await (await getSource()).retryEsim(order.id);
+    setRetrying(false);
+    if (r.ok) setFlow({ order: { ...order, isTerminal: false, esim: r.value } });
+    watch.retry();
+  };
 
   return (
     <StepLayout
@@ -32,6 +65,7 @@ export function DoneStep() {
     >
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
         <div className="space-y-6">
+          {live && order && <OrderStatusStrip order={order} error={watch.error} onRetry={watch.retry} />}
           <section aria-labelledby="app-title" className="panel grid gap-6 p-5 sm:grid-cols-[180px_minmax(0,1fr)] sm:p-6">
             <div className="mx-auto w-full max-w-[180px]">
               <QrCode value={`https://app.nimbus.example/finish?order=${flow.orderId}`} label="QR code that opens the Nimbus app to finish setup" />
@@ -61,6 +95,11 @@ export function DoneStep() {
                 status={flow.esim.status}
                 activationCode={flow.esim.activationCode}
                 onStatus={(status) => setFlow((f) => ({ esim: { ...f.esim, status } }))}
+                remote={
+                  live && esim
+                    ? { progress: esim.progress, failed: esim.status === 'FAILED' ? (esim.failureReason ?? 'The profile server rejected the download.') : null, onRetry: () => void retryEsim(), retrying }
+                    : undefined
+                }
               />
             </section>
           )}
@@ -125,5 +164,49 @@ export function DoneStep() {
         </div>
       </div>
     </StepLayout>
+  );
+}
+
+const STATUS_COPY: Record<string, { title: string; body: string }> = {
+  PLACED: { title: 'Order received', body: 'We’re setting up your line.' },
+  PROCESSING: { title: 'Setting up your line', body: 'This usually takes under a minute. You can stay on this page.' },
+  COMPLETED: { title: 'Your line is live', body: 'Everything is set up. Calls, texts and data work now.' },
+  SHIPPED: { title: 'Your SIM is on its way', body: 'Insert it when it arrives and your line goes live.' },
+  DELIVERED: { title: 'Your SIM arrived', body: 'Insert it and restart your phone.' },
+  FAILED: { title: 'We couldn’t finish your order', body: 'Nothing more will be charged. Contact us and we’ll sort it out.' },
+  CANCELLED: { title: 'Order cancelled', body: 'Any charge is refunded to your card.' },
+};
+
+/** Live status for an order placed on the API, updated over SSE (or polling). */
+function OrderStatusStrip({ order, error, onRetry }: { order: LiveOrder; error: string | null; onRetry: () => void }) {
+  const copy = STATUS_COPY[order.status] ?? STATUS_COPY.PROCESSING;
+  const good = order.status === 'COMPLETED' || order.status === 'DELIVERED';
+  const bad = order.status === 'FAILED' || order.status === 'CANCELLED';
+  return (
+    <section aria-labelledby="order-status" className="panel flex gap-4 p-5 sm:p-6">
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${good ? 'bg-success-soft text-success' : bad ? 'bg-danger-soft text-danger' : 'bg-raised text-ink'}`}>
+        <Icon name={good ? 'check' : bad ? 'alert' : 'clock'} className="h-5 w-5" />
+      </span>
+      <div className="min-w-0 flex-1" aria-live="polite">
+        <h2 id="order-status" className="text-h3">
+          {copy.title}
+        </h2>
+        <p className="mt-0.5 text-sm text-muted">{copy.body}</p>
+        <p className="mt-2 text-caption text-subtle">
+          Order <span className="num">{order.number}</span>
+          {!order.isTerminal && !error && ` · ${order.transport === 'poll' ? 'checking every few seconds' : 'live updates'}`}
+        </p>
+        {error && (
+          <div className="mt-3">
+            <Notice tone="warm" title="Status updates paused">
+              {error} Your order is safe.{' '}
+              <button type="button" className="link" onClick={onRetry}>
+                Check again
+              </button>
+            </Notice>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

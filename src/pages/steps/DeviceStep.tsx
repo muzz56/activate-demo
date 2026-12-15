@@ -1,11 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useStore, type ImeiResult, type Flow } from '../../store/useStore';
+import { useStore, type Flow } from '../../store/useStore';
 import { StepActions, StepLayout } from '../../components/StepLayout';
 import { Field, Icon, LiveRegion, Notice, Spinner } from '../../components/ui';
-import { DEVICES, KNOWN_TACS, SAMPLE_TACS, devicePrice, storageLabel, type Device } from '../../data/catalog';
+import { DEVICES, SAMPLE_TACS, devicePrice, storageLabel, type Device } from '../../data/catalog';
 import { digitsOnly, imeiFromTac, luhnValid } from '../../lib/luhn';
-import { latency } from '../../lib/sim';
+import { useSource } from '../../data/useSource';
+import { useSourceStatus } from '../../data';
 import { money } from '../../lib/format';
 import { FINANCE_MONTHS } from '../../lib/pricing';
 import { PhoneRender } from '../../components/PhoneRender';
@@ -18,16 +19,7 @@ export function validateImei(raw: string): string | null {
   return null;
 }
 
-/** Fake compatibility lookup by type allocation code (first 8 digits). */
-export function lookupImei(imei: string): ImeiResult {
-  const tac = imei.slice(0, 8);
-  const known = KNOWN_TACS[tac];
-  if (known) return { imei, ...known };
-  const score = [...tac].reduce((sum, ch) => sum + Number(ch), 0);
-  return score % 7 === 0
-    ? { imei, model: 'Unlisted phone', compatible: false, esim: false, reason: "We couldn't confirm this phone works on our network." }
-    : { imei, model: 'Unlisted 5G phone', compatible: true, esim: true };
-}
+export { lookupImei } from '../../lib/imei';
 
 function useDevice() {
   const device = useStore((s) => s.flow.device);
@@ -40,6 +32,8 @@ export function DeviceStep() {
   const [device, setDevice] = useDevice();
   const simOption = useStore((s) => s.flow.sim.option);
   const navigate = useNavigate();
+  // The live API's activation quote has no phone line yet, so buying a phone happens after activation.
+  const buyBlocked = useSourceStatus((s) => s.kind === 'api');
 
   const choose = (mode: 'byod' | 'buy' | 'skip') => {
     if (mode === device.mode) return;
@@ -63,15 +57,29 @@ export function DeviceStep() {
               </span>
             </span>
           </label>
-          <label className="choice">
-            <input type="radio" name="devmode" className="sr-only" checked={device.mode === 'buy'} onChange={() => choose('buy')} />
+          <label className={`choice ${buyBlocked ? 'cursor-not-allowed border-dashed bg-transparent hover:border-line' : ''}`}>
+            <input
+              type="radio"
+              name="devmode"
+              className="sr-only"
+              checked={device.mode === 'buy' && !buyBlocked}
+              disabled={buyBlocked}
+              aria-describedby={buyBlocked ? 'buy-why' : undefined}
+              onChange={() => choose('buy')}
+            />
             <span className="flex items-center gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-raised text-ink">
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-raised ${buyBlocked ? 'text-subtle' : 'text-ink'}`}>
                 <Icon name="bag" className="h-5 w-5" />
               </span>
               <span>
-                <span className="block text-h3">Buy a phone</span>
-                <span className="block text-sm text-muted">Pay now or 0% over {FINANCE_MONTHS} months</span>
+                <span className={`block text-h3 ${buyBlocked ? 'text-muted' : ''}`}>Buy a phone</span>
+                {buyBlocked ? (
+                  <span id="buy-why" className="block text-sm text-muted">
+                    Not with a new line yet. Upgrade from your account once you're active.
+                  </span>
+                ) : (
+                  <span className="block text-sm text-muted">Pay now or 0% over {FINANCE_MONTHS} months</span>
+                )}
               </span>
             </span>
           </label>
@@ -113,6 +121,7 @@ function ByodPanel() {
   const [checking, setChecking] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const result = device.imeiResult;
+  const source = useSource();
 
   const check = async (raw: string) => {
     const problem = validateImei(raw);
@@ -121,10 +130,17 @@ function ByodPanel() {
       inputRef.current?.focus();
       return;
     }
+    if (!source) return;
     setChecking(true);
     setDevice({ imeiResult: null, done: false });
-    await latency(800, 1500);
-    const r = lookupImei(digitsOnly(raw));
+    const res = await source.checkDevice(digitsOnly(raw));
+    if (!res.ok) {
+      setChecking(false);
+      setError(res.error);
+      inputRef.current?.focus();
+      return;
+    }
+    const r = res.value;
     const ok = r.compatible && (simType !== 'esim' || r.esim);
     setDevice({ imeiResult: r, done: ok });
     setChecking(false);

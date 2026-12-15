@@ -5,14 +5,20 @@ import { Dialog } from './Dialog';
 import { Icon } from './ui';
 import { Logo } from './Logo';
 import { useTheme } from '../theme/theme';
+import { SourceLabel } from './SourceLabel';
+import { getSource } from '../data';
 
 export function TestModeRibbon() {
   return (
     <aside aria-label="Test mode notice" className="border-b border-line bg-sunken">
-      <p className="mx-auto flex max-w-6xl items-center gap-2 px-5 py-2 text-caption text-muted sm:px-6">
-        <span className="badge shrink-0 whitespace-nowrap bg-warning-soft font-semibold text-warning">Test mode</span>
-        <span>Demo only. Fictional carrier, fake data, no real payments.</span>
-      </p>
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-2 text-caption text-muted sm:px-6">
+        <p className="flex min-w-0 items-center gap-2">
+          <span className="badge shrink-0 whitespace-nowrap bg-warning-soft font-semibold text-warning">Test mode</span>
+          <span className="hidden xs:inline">Fictional carrier, fake data, no real payments.</span>
+          <span className="xs:hidden">Fictional data</span>
+        </p>
+        <SourceLabel />
+      </div>
     </aside>
   );
 }
@@ -40,6 +46,7 @@ export function Header() {
   const [confirm, setConfirm] = useState(false);
 
   const doReset = () => {
+    void getSource().then((s) => s.signOut());
     reset();
     localStorage.removeItem(STORAGE_KEY);
     setConfirm(false);

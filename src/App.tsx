@@ -14,7 +14,8 @@ import { AccountRoutes } from './pages/account/AccountRoutes';
 import { PageTitle } from './components/PageTitle';
 import { DemoControls } from './components/DemoControls';
 import { AboutButton } from './components/AboutDialog';
-import { FLOW_STEPS, canVisit, resumeProblem, resumeStep, useStore, type StepId } from './store/useStore';
+import { FLOW_STEPS, canVisit, initialFlow, resumeProblem, resumeStep, useStore, type StepId } from './store/useStore';
+import { getSource, onSignedOut } from './data';
 
 const stepPages: Record<StepId, () => JSX.Element> = {
   plan: PlanStep,
@@ -81,10 +82,30 @@ function NotFound() {
   );
 }
 
+/** Picks the data source once, and sets aside saved progress that belongs to the other one. */
+function SourceGuard() {
+  useEffect(() => {
+    onSignedOut(() => useStore.setState((s) => ({ account: s.account?.source === 'api' ? null : s.account, flow: s.flow.source === 'api' ? { ...initialFlow } : s.flow })));
+    void getSource().then((src) => {
+      const s = useStore.getState();
+      const flowSource = s.flow.source;
+      const patch: Partial<typeof s> = {};
+      if (flowSource && flowSource !== src.kind) patch.flow = { ...initialFlow };
+      if (s.account && (s.account.source ?? 'mock') !== src.kind) {
+        patch.account = null;
+        patch.flow = { ...initialFlow };
+      }
+      if (Object.keys(patch).length) useStore.setState(patch);
+    });
+  }, []);
+  return null;
+}
+
 export default function App() {
   return (
     <HashRouter>
       <ScrollToTop />
+      <SourceGuard />
       <a
         href="#main"
         onClick={(e) => {

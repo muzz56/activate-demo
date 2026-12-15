@@ -4,7 +4,7 @@ import { useStore, type Account } from '../../store/useStore';
 import { Gauge, GaugeSkeleton } from '../../components/Gauge';
 import { UsageBar } from '../../components/Bar';
 import { planById } from '../../data/catalog';
-import { latency } from '../../lib/sim';
+import { getSource } from '../../data';
 import { addOnUsage, cycleInfo, dataAllowance } from './shared';
 
 export function UsageRadials({ account, size = 'md', loading }: { account: Account; size?: 'sm' | 'md'; loading?: boolean }) {
@@ -76,36 +76,21 @@ export function AddOnBars({ account }: { account: Account }) {
   );
 }
 
-/** Simulates a usage sync: adds a day's worth of activity. */
+/** Usage sync through the data source: a fresh read from the live API, or a simulated day offline. */
 export function useRefreshUsage() {
-  const updateAccount = useStore((s) => s.updateAccount);
+  const setAccount = useStore((s) => s.setAccount);
   const [busy, setBusy] = useState(false);
   const refresh = async (onDone?: (m: string) => void) => {
+    const current = useStore.getState().account;
+    if (!current) return;
     setBusy(true);
-    await latency(600, 1000);
-    updateAccount((a) => {
-      if (a.status === 'suspended') return a;
-      const plan = planById(a.planId)!;
-      const scale = plan.dataGb !== null && plan.dataGb < 10 ? 0.15 : 1;
-      const day = {
-        date: new Date().toISOString(),
-        dataGb: Math.round((0.3 + Math.random() * 1.6) * scale * 10) / 10,
-        minutes: Math.floor(Math.random() * 25),
-        texts: Math.floor(Math.random() * 40),
-      };
-      return {
-        ...a,
-        usage: {
-          dataGb: Math.round((a.usage.dataGb + day.dataGb) * 10) / 10,
-          minutes: a.usage.minutes + day.minutes,
-          texts: a.usage.texts + day.texts,
-          hotspotGb: Math.round((a.usage.hotspotGb + (plan.hotspotGb ? Math.random() * 0.4 : 0)) * 10) / 10,
-        },
-        addOns: a.addOns.map((o) => (o.addOnId === 'intl-300' ? { ...o, used: Math.min(300, o.used + Math.floor(Math.random() * 30)) } : o)),
-        usageHistory: [...a.usageHistory, day],
-      };
-    });
+    const r = await (await getSource()).refreshAccount(current);
     setBusy(false);
+    if (!r.ok) {
+      onDone?.(`Couldn't update usage. ${r.error}`);
+      return;
+    }
+    setAccount(r.value);
     onDone?.('Usage updated.');
   };
   return { refresh, busy };

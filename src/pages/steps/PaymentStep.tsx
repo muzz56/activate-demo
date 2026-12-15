@@ -4,23 +4,24 @@ import { useStore } from '../../store/useStore';
 import { StepLayout } from '../../components/StepLayout';
 import { OrderSummary } from '../../components/OrderSummary';
 import { Field, Icon, LiveRegion, Notice, Spinner } from '../../components/ui';
-import { CardFields, tokenize, useCardForm } from '../../components/CardFields';
-import { checkPromo, quote } from '../../lib/pricing';
+import { CardFields, useCardForm } from '../../components/CardFields';
+import { quote } from '../../lib/pricing';
 import { money } from '../../lib/format';
-import { latency, randomId } from '../../lib/sim';
-import { deviceById } from '../../data/catalog';
-import { seedNewAccount } from '../../store/seed';
+import { getSource, useSourceStatus } from '../../data';
+
+const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
 export function PaymentStep() {
   const flow = useStore((s) => s.flow);
   const setFlow = useStore((s) => s.setFlow);
   const navigate = useNavigate();
   const form = useCardForm();
+  const live = useSourceStatus((st) => st.kind === 'api');
   const [autopay, setAutopay] = useState(true);
   const [agree, setAgree] = useState(false);
   const [agreeError, setAgreeError] = useState(false);
   const [working, setWorking] = useState(false);
-  const [declined, setDeclined] = useState<string | null>(null);
+  const [declined, setDeclined] = useState<{ title: string; message: string } | null>(null);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
@@ -30,16 +31,24 @@ export function PaymentStep() {
   const applyCode = async (e: FormEvent) => {
     e.preventDefault();
     setApplying(true);
-    await latency(400, 800);
+    const r = await (await getSource()).applyPromo(flow, code);
     setApplying(false);
-    const r = checkPromo(code, flow);
     if (!r.ok) {
       setCodeError(r.error);
       return;
     }
     setCodeError(null);
-    setFlow({ promoCode: code.trim().toUpperCase() });
+    setFlow((f) => ({ promoCode: r.value.code, quote: r.value.quote ?? f.quote }));
     setCode('');
+  };
+
+  const removeCode = async () => {
+    const r = await (await getSource()).removePromo(flow);
+    if (!r.ok) {
+      setCodeError(r.error);
+      return;
+    }
+    setFlow((f) => ({ promoCode: null, quote: r.value ?? f.quote }));
   };
 
   const submit = async (e: FormEvent) => {
@@ -53,33 +62,31 @@ export function PaymentStep() {
       return;
     }
     setWorking(true);
-    const result = await tokenize(form.values);
+    // One key per checkout attempt: a retry after a lost response never charges twice.
+    const idempotencyKey = flow.submitKey ?? newKey();
+    if (!flow.submitKey) setFlow({ submitKey: idempotencyKey });
+    const result = await (await getSource()).submitActivation({ flow: { ...flow, submitKey: idempotencyKey }, card: form.values, autopay, idempotencyKey });
+    setWorking(false);
     if (!result.ok) {
-      setWorking(false);
-      setDeclined(result.error);
+      if (result.code === 'QuoteExpiredError') {
+        setFlow({ quote: null, submitKey: null, notice: 'Your quote expired before payment went through, so prices may have changed. Nothing was charged. Choose your SIM again to carry on.' });
+        navigate('/activate/sim');
+        return;
+      }
+      // A decline charged nothing, so the next card is a new attempt with a new key.
+      if (result.code === 'PaymentDeclinedError') setFlow({ submitKey: null });
+      setDeclined(
+        result.code === 'PaymentDeclinedError'
+          ? { title: "That payment didn't go through", message: result.error }
+          : { title: "We couldn't place your order", message: `${result.error} Nothing was charged twice. Use the button again to retry.` },
+      );
       return;
     }
-    const orderId = randomId('NM-', 8);
-    const p = flow.device.mode === 'buy' ? flow.device.purchase : null;
-    const bought = p ? deviceById(p.deviceId) : null;
-    const deviceName = bought ? bought.name : flow.device.imeiResult?.compatible ? flow.device.imeiResult.model : 'Your current phone';
-    const account = seedNewAccount({
-      email: flow.user!.email,
-      name: flow.user!.name,
-      planId: flow.planId!,
-      card: result.payment,
-      autopay,
-      orderTotal: q.total,
-      orderId,
-      voucher: q.voucher,
-      deviceName,
-      deviceMonthly: p?.financing ? q.monthly - (q.plan?.trialDays ? 0 : q.plan?.price ?? 0) : 0,
-    });
-    if (flow.address) account.address = flow.address;
+    const { account, order } = result.value;
     // One update, so no screen ever sees an account without its order.
     useStore.setState((s) => ({
       account,
-      flow: { ...s.flow, orderId, esim: { status: 'idle', activationCode: `LPA:1$smdp.nimbus.example$${randomId('NMB-', 16)}` } },
+      flow: { ...s.flow, orderId: order.number, order, submitKey: null, esim: { status: 'idle', activationCode: order.esim?.activationCode ?? '' } },
     }));
     navigate('/activate/done');
   };
@@ -95,7 +102,7 @@ export function PaymentStep() {
                 <span className="text-sm">
                   <span className="num font-semibold">{flow.promoCode}</span> applied: {q.promo?.label}
                 </span>
-                <button type="button" className="btn-quiet" onClick={() => setFlow({ promoCode: null })}>
+                <button type="button" className="btn-quiet" onClick={() => void removeCode()}>
                   Remove
                 </button>
               </div>
@@ -131,7 +138,12 @@ export function PaymentStep() {
                 <span className="badge bg-warning-soft font-semibold text-warning">Test cards only</span>
               </div>
               <p className="mb-5 mt-1 max-w-[34rem] text-sm text-muted">
-                {free ? 'Nothing is charged today. We keep the card on file for when your trial ends or you add extras.' : 'Card details are checked in your browser and swapped for a fake token. Nothing is sent anywhere.'}
+                {free ? 'Nothing is charged today. We keep the card on file for when your trial ends or you add extras. ' : ''}
+                {live
+                  ? 'Your card goes straight to the test processor, which swaps it for a token. Only the token reaches Nimbus.'
+                  : free
+                    ? ''
+                    : 'Card details are checked in your browser and swapped for a fake token. Nothing is sent anywhere.'}
               </p>
               <CardFields form={form} />
             </div>
@@ -170,8 +182,8 @@ export function PaymentStep() {
             </div>
 
             {declined && (
-              <Notice tone="bad" title="That payment didn't go through" role="alert">
-                {declined}
+              <Notice tone="bad" title={declined.title} role="alert">
+                {declined.message}
               </Notice>
             )}
 

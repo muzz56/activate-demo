@@ -3,10 +3,10 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { useStore, type PhoneOrder } from '../../store/useStore';
 import { StatusSteps } from '../../components/StatusSteps';
 import { EsimInstall } from '../../components/EsimInstall';
-import { Icon } from '../../components/ui';
+import { Icon, Notice } from '../../components/ui';
 import { STORES, deviceById, storageLabel } from '../../data/catalog';
 import { money, shortDate } from '../../lib/format';
-import { latency } from '../../lib/sim';
+import { useWatchOrder } from '../../data/useWatchOrder';
 import { SectionHeader } from './shared';
 
 const stageLabel = (o: PhoneOrder) =>
@@ -34,7 +34,7 @@ export function OrdersPage() {
                   <span>
                     <span className="block font-bold">{d.name}</span>
                     <span className="block text-sm text-muted">
-                      {o.id} · {shortDate(o.placedAt)}
+                      {o.number ?? o.id} · {shortDate(o.placedAt)}
                     </span>
                   </span>
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${o.stage === 3 ? 'bg-success-soft text-success' : 'bg-brand-soft text-brand-text'}`}>{stageLabel(o)}</span>
@@ -61,19 +61,15 @@ export function OrderTracker() {
     if (draftPlaced) resetUpgrade();
   }, [draftPlaced, resetUpgrade]);
 
-  // Simulated carrier updates while this page is open.
-  useEffect(() => {
-    if (!order || order.stage >= 2) return;
-    let cancelled = false;
-    (async () => {
-      await latency(2200, 3200);
-      if (cancelled) return;
-      updateAccount((a) => ({ ...a, orders: a.orders.map((o) => (o.id === order.id ? { ...o, stage: o.stage + 1 } : o)) }));
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [order?.id, order?.stage, order, updateAccount]);
+  // Carrier updates from the data source while this page is open: SSE on the live API, timers offline.
+  const live = account.source === 'api';
+  const watch = useWatchOrder(
+    order && order.stage < 2 ? { id: order.id, status: order.status ?? 'PROCESSING', delivery: order.delivery.kind, isTerminal: false } : null,
+    (live) => {
+      const stage = live.status === 'SHIPPED' || live.status === 'READY_FOR_PICKUP' ? 1 : live.status === 'DELIVERED' || live.status === 'COMPLETED' ? 2 : 0;
+      updateAccount((a) => ({ ...a, orders: a.orders.map((o) => (o.id === order!.id ? { ...o, status: live.status, stage: Math.max(o.stage, stage) } : o)) }));
+    },
+  );
 
   if (!order) return <Navigate to="/account/orders" replace />;
   const device = deviceById(order.deviceId)!;
@@ -84,7 +80,7 @@ export function OrderTracker() {
     order.delivery.kind === 'ship'
       ? [
           { label: 'Ordered', detail: `Placed ${shortDate(order.placedAt)}` },
-          { label: 'Shipped', detail: `Tracking NMX${order.id.slice(3)}` },
+          { label: 'Shipped', detail: order.number ? `Order ${order.number}` : `Tracking NMX${order.id.slice(3)}` },
           { label: 'Delivered', detail: ship ? `${ship.line1}, ${ship.city}` : '' },
           { label: 'Activate new phone', detail: 'Move your eSIM to the new phone' },
         ]
@@ -111,7 +107,7 @@ export function OrderTracker() {
         <Icon name="arrowLeft" className="h-4 w-4" />
         All orders
       </Link>
-      <SectionHeader title={`Order ${order.id}`} intro={`${device.name} · ${color?.name}, ${storageLabel(order.storageGb)}`} />
+      <SectionHeader title={`Order ${order.number ?? order.id}`} intro={`${device.name} · ${color?.name}, ${storageLabel(order.storageGb)}`} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section aria-labelledby="ot-status" className="panel p-5 sm:p-6">
           <h2 id="ot-status" className="mb-4 text-h3">
@@ -120,7 +116,21 @@ export function OrderTracker() {
           <div aria-live="polite">
             <StatusSteps steps={steps} active={order.stage === 3 ? 4 : order.stage} />
           </div>
-          {order.stage < 2 && <p className="mt-4 text-sm text-muted">Updates arrive on their own in this demo. Keep the page open.</p>}
+          {order.stage < 2 && !watch.error && (
+            <p className="mt-4 text-sm text-muted">
+              {live ? 'Updates stream in from Nimbus as the order moves. Keep the page open.' : 'Updates arrive on their own in this demo. Keep the page open.'}
+            </p>
+          )}
+          {watch.error && (
+            <div className="mt-4">
+              <Notice tone="warm" title="Status updates paused">
+                {watch.error} Your order is safe.{' '}
+                <button type="button" className="link" onClick={watch.retry}>
+                  Check again
+                </button>
+              </Notice>
+            </div>
+          )}
           {order.stage >= 2 && (
             <div className="mt-6 border-t border-line pt-5">
               <h3 className="font-bold">Transfer your eSIM to the new phone</h3>
