@@ -22,7 +22,7 @@ This demo follows the customer journeys I've built at TELUS over the years for P
 
 ## Design
 
-Activate uses the shared **Nimbus Mobile** brand, v2.0: **Flare coral** (`#FF5A36`) on warm **Ash** neutrals. Flare is the one fill colour, used for the primary button, progress, the logo and selection in dark. Text on a Flare fill is always deep ink `#1A0D08` (6.1 : 1), never white. Coral text uses a separate `brand-text` tone that passes AA on its own: `#FF7A5C` on dark, `#C23A1A` on light. Errors are rose rather than red, so they never read as the brand, and they always come with an icon and words.
+Activate uses the shared **Nimbus Mobile** brand, v2.1: **Flare coral** (`#FF5A36`) on warm **Ash** neutrals. Flare is the one fill colour, used for the primary button, progress, the logo and selection in dark. Text on a Flare fill is always deep ink `#1A0D08` (6.1 : 1), never white. Coral text uses a separate `brand-text` tone that passes AA on its own: `#FF7A5C` on dark, `#B83718` on light. Errors are rose rather than red, so they never read as the brand, and they always come with an icon and words.
 
 Dark (warm charcoal) and light (warm white) are designed separately, not inverted. In light, selection and the secondary button switch to deep ink, and cards sit on a soft shadow instead of a hairline. Both themes pass WCAG AA, and axe reports no violations on 17 screens in each. The theme follows your system setting until you pick one with the sun or moon button.
 
