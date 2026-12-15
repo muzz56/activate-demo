@@ -1,39 +1,20 @@
 import { useStore } from '../store/useStore';
 import { quote } from '../lib/pricing';
-import { formatPhone, money } from '../lib/format';
+import { money } from '../lib/format';
 
 export function OrderSummary() {
-  const s = useStore();
-  const q = quote(s);
-  const numberLine =
-    s.number.mode === 'port' && s.number.port
-      ? `Moving ${formatPhone(s.number.port.number)}`
-      : s.number.mode === 'new' && s.number.newNumber
-        ? `New: ${formatPhone(s.number.newNumber)}`
-        : null;
-  const phoneLine =
-    s.device.mode === 'byod' && s.device.imeiResult?.compatible ? `Your ${s.device.imeiResult.model}` : null;
+  const flow = useStore((s) => s.flow);
+  const q = quote(flow);
+  const phoneLine = flow.device.mode === 'byod' && flow.device.imeiResult?.compatible ? `Your ${flow.device.imeiResult.model}` : null;
 
   return (
     <div className="panel p-5">
       <h2 className="text-base font-bold">Your order</h2>
-      {q.items.length <= 1 && !numberLine && !phoneLine ? (
+      {q.items.length === 0 ? (
         <p className="mt-2 text-sm text-muted">Choices you make will show up here.</p>
       ) : (
         <>
           <ul className="mt-3 space-y-2.5 text-sm">
-            {phoneLine && (
-              <li className="flex justify-between gap-3">
-                <span>{phoneLine}</span>
-                <span className="text-muted">BYO</span>
-              </li>
-            )}
-            {numberLine && (
-              <li className="flex justify-between gap-3">
-                <span>{numberLine}</span>
-                <span className="text-muted">Free</span>
-              </li>
-            )}
             {q.items.map((item) => (
               <li key={item.label} className="flex justify-between gap-3">
                 <span className="min-w-0">
@@ -46,6 +27,18 @@ export function OrderSummary() {
                 </span>
               </li>
             ))}
+            {phoneLine && (
+              <li className="flex justify-between gap-3">
+                <span>{phoneLine}</span>
+                <span className="text-muted">BYO</span>
+              </li>
+            )}
+            {q.discount > 0 && (
+              <li className="flex justify-between gap-3 text-ok">
+                <span>Promo {q.promo?.code}</span>
+                <span className="font-mono text-[13px]">−{money(q.discount)}</span>
+              </li>
+            )}
           </ul>
           <dl className="mt-4 space-y-1.5 border-t border-line pt-3 text-sm">
             <div className="flex justify-between">
@@ -63,6 +56,8 @@ export function OrderSummary() {
               </div>
             )}
           </dl>
+          {q.plan?.trialDays && <p className="mt-2 text-xs text-muted">After {q.plan.trialDays} days, pick a paid plan or the line pauses. No surprise charges.</p>}
+          {q.voucher > 0 && <p className="mt-2 text-xs text-ok">{money(q.voucher)} voucher goes to your balance after activation.</p>}
         </>
       )}
     </div>

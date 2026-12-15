@@ -1,9 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useStore, type ImeiResult } from '../../store/useStore';
+import { useStore, type ImeiResult, type Flow } from '../../store/useStore';
 import { StepActions, StepLayout } from '../../components/StepLayout';
 import { Field, Icon, LiveRegion, Notice, Spinner } from '../../components/ui';
-import { DEVICES, KNOWN_TACS, SAMPLE_TACS, devicePrice, type Device } from '../../data/catalog';
+import { DEVICES, KNOWN_TACS, SAMPLE_TACS, devicePrice, storageLabel, type Device } from '../../data/catalog';
 import { digitsOnly, imeiFromTac, luhnValid } from '../../lib/luhn';
 import { latency } from '../../lib/sim';
 import { money } from '../../lib/format';
@@ -28,21 +28,28 @@ export function lookupImei(imei: string): ImeiResult {
     : { imei, model: 'Unlisted 5G phone', compatible: true, esim: true };
 }
 
+function useDevice() {
+  const device = useStore((s) => s.flow.device);
+  const setFlow = useStore((s) => s.setFlow);
+  const setDevice = (patch: Partial<Flow['device']>) => setFlow((f) => ({ device: { ...f.device, ...patch } }));
+  return [device, setDevice] as const;
+}
+
 export function DeviceStep() {
-  const device = useStore((s) => s.device);
-  const setDevice = useStore((s) => s.setDevice);
+  const [device, setDevice] = useDevice();
+  const simOption = useStore((s) => s.flow.sim.option);
   const navigate = useNavigate();
 
-  const choose = (mode: 'byod' | 'buy') => {
+  const choose = (mode: 'byod' | 'buy' | 'skip') => {
     if (mode === device.mode) return;
-    setDevice({ mode, done: false, imeiResult: null, purchase: null });
+    setDevice({ mode, done: mode === 'skip', imeiResult: null, purchase: null });
   };
 
   return (
-    <StepLayout step="device" title="Which phone will you use?" intro="Keep the phone you love, or pick up a new one with your plan.">
+    <StepLayout step="device" title="Which phone will you use?" intro="Optional: check that your phone works, or buy a new one with your plan.">
       <fieldset>
         <legend className="sr-only">Phone option</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-3">
           <label className="choice">
             <input type="radio" name="devmode" className="sr-only" checked={device.mode === 'byod'} onChange={() => choose('byod')} />
             <span className="flex items-center gap-3">
@@ -62,8 +69,20 @@ export function DeviceStep() {
                 <Icon name="bag" className="h-6 w-6" />
               </span>
               <span>
-                <span className="block font-bold">Get a new phone</span>
+                <span className="block font-bold">Buy a phone</span>
                 <span className="block text-sm text-muted">Pay now or 0% over {FINANCE_MONTHS} months</span>
+              </span>
+            </span>
+          </label>
+          <label className="choice">
+            <input type="radio" name="devmode" className="sr-only" checked={device.mode === 'skip'} onChange={() => choose('skip')} />
+            <span className="flex items-center gap-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-warm/15 text-warm">
+                <Icon name="arrowRight" className="h-6 w-6" />
+              </span>
+              <span>
+                <span className="block font-bold">Skip for now</span>
+                <span className="block text-sm text-muted">I will use my current phone</span>
               </span>
             </span>
           </label>
@@ -76,8 +95,8 @@ export function DeviceStep() {
       </div>
 
       <StepActions>
-        <button type="button" className="btn-primary" disabled={!device.done} onClick={() => navigate('/activate/number')}>
-          Continue to your number
+        <button type="button" className="btn-primary" disabled={!device.done} onClick={() => navigate(simOption === 'ship' ? '/activate/address' : '/activate/payment')}>
+          {simOption === 'ship' ? 'Continue to shipping' : 'Continue to payment'}
           <Icon name="arrowRight" className="h-4 w-4" />
         </button>
       </StepActions>
@@ -86,9 +105,8 @@ export function DeviceStep() {
 }
 
 function ByodPanel() {
-  const device = useStore((s) => s.device);
-  const simType = useStore((s) => s.sim.type);
-  const setDevice = useStore((s) => s.setDevice);
+  const [device, setDevice] = useDevice();
+  const simType = useStore((s) => s.flow.sim.option);
   const [value, setValue] = useState(device.imeiResult?.imei ?? '');
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
@@ -178,7 +196,7 @@ function ByodPanel() {
           <Notice tone="warm" title={`${result.model} works, but not with eSIM`}>
             This phone needs a physical SIM card.{' '}
             <Link to="/activate/sim" className="font-semibold text-accent underline underline-offset-4">
-              Switch to a physical SIM
+              Choose a SIM card instead
             </Link>{' '}
             or use a different phone.
           </Notice>
@@ -194,8 +212,7 @@ function ByodPanel() {
 }
 
 function BuyPanel() {
-  const purchase = useStore((s) => s.device.purchase);
-  const setDevice = useStore((s) => s.setDevice);
+  const [{ purchase }, setDevice] = useDevice();
 
   const pick = (d: Device) =>
     setDevice({
@@ -213,7 +230,7 @@ function BuyPanel() {
           {DEVICES.map((d) => (
             <label key={d.id} className="choice">
               <input type="radio" name="device" className="sr-only" checked={purchase?.deviceId === d.id} onChange={() => pick(d)} />
-              <PhoneArt color={purchase?.deviceId === d.id ? d.colors.find((c) => c.id === purchase.colorId)?.hex ?? d.colors[0].hex : d.colors[0].hex} fold={d.id.includes('fold')} />
+              <PhoneArt color={purchase?.deviceId === d.id ? d.colors.find((c) => c.id === purchase.colorId)?.hex ?? d.colors[0].hex : d.colors[0].hex} fold={d.fold} />
               <span className="mt-3 block font-bold">{d.name}</span>
               <span className="block text-sm text-muted">{d.blurb}</span>
               <span className="mt-2 block text-sm">
@@ -264,7 +281,7 @@ function BuyPanel() {
                     checked={purchase.storageGb === st.gb}
                     onChange={() => setDevice({ purchase: { ...purchase, storageGb: st.gb } })}
                   />
-                  <span className="font-semibold">{st.gb >= 1024 ? `${st.gb / 1024} TB` : `${st.gb} GB`}</span>
+                  <span className="font-semibold">{storageLabel(st.gb)}</span>
                   <span className="text-xs text-muted">{st.delta ? `+${money(st.delta)}` : 'Included'}</span>
                 </label>
               ))}
@@ -298,7 +315,7 @@ function BuyPanel() {
   );
 }
 
-function PhoneArt({ color, fold }: { color: string; fold?: boolean }) {
+export function PhoneArt({ color, fold }: { color: string; fold?: boolean }) {
   return (
     <svg viewBox="0 0 120 80" className="h-20 w-full" aria-hidden="true">
       <defs>

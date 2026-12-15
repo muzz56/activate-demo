@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useStore } from '../../store/useStore';
+import { QUOTE_TTL_MS, simBlocker, simValid, useStore } from '../../store/useStore';
 import { StepActions, StepLayout } from '../../components/StepLayout';
-import { Field, Icon, LiveRegion, Notice, ProgressBar, Spinner } from '../../components/ui';
-import { QrCode } from '../../components/QrCode';
+import { Field, Icon, LiveRegion, Notice, Spinner } from '../../components/ui';
+import { SIM_OPTIONS, type SimOption } from '../../data/catalog';
 import { digitsOnly, luhnValid, sampleIccid } from '../../lib/luhn';
 import { latency, randomId } from '../../lib/sim';
-import { groupDigits } from '../../lib/format';
+import { groupDigits, money } from '../../lib/format';
 
 export function validateIccid(raw: string): string | null {
   const d = digitsOnly(raw);
@@ -17,61 +17,105 @@ export function validateIccid(raw: string): string | null {
   return null;
 }
 
+const ICONS: Record<SimOption, 'esim' | 'sim' | 'card'> = { esim: 'esim', ship: 'sim', have: 'card' };
+
 export function SimStep() {
-  const sim = useStore((s) => s.sim);
-  const setSim = useStore((s) => s.setSim);
+  const state = useStore();
+  const { flow, dev } = state;
+  const setFlow = useStore((s) => s.setFlow);
   const navigate = useNavigate();
 
-  const choose = (type: 'esim' | 'physical') => {
-    if (type === sim.type) return;
-    setSim({ type, done: false, esimStatus: 'idle', iccid: '', activationCode: '' });
+  const freshQuote = (option: SimOption) => {
+    const now = Date.now();
+    return { id: randomId('Q-', 8), planId: flow.planId!, simOption: option, createdAt: now, expiresAt: now + QUOTE_TTL_MS };
+  };
+
+  const choose = (option: SimOption) => {
+    setFlow((f) => ({
+      sim: { option, iccid: option === f.sim.option ? f.sim.iccid : '', checked: option === f.sim.option ? f.sim.checked : false },
+      quote: freshQuote(option),
+      address: option === 'ship' ? f.address : null,
+      notice: null,
+    }));
+  };
+
+  const options: SimOption[] = ['esim', 'ship', 'have'];
+  const opt = flow.sim.option;
+  const ready = !!opt && !simBlocker(opt, flow.planId, dev) && (opt !== 'have' || flow.sim.checked);
+
+  const next = () => {
+    // Re-confirming after an expired quote issues a fresh one.
+    if (!simValid(state) && opt) setFlow({ quote: freshQuote(opt), notice: null });
+    navigate('/activate/device');
   };
 
   return (
-    <StepLayout
-      step="sim"
-      title="SIM card or eSIM?"
-      intro="An eSIM downloads straight to your phone in about a minute. A physical SIM is the classic card you pop in."
-    >
+    <StepLayout step="sim" title="How do you want your SIM?" intro="An eSIM is ready in about a minute. We can also mail you a SIM card, or you can use one you already have.">
+      {flow.notice && (
+        <div className="mb-5">
+          <Notice tone="warm" title="Please choose your SIM again" role="alert">
+            {flow.notice}
+          </Notice>
+        </div>
+      )}
       <fieldset>
-        <legend className="sr-only">Choose a SIM type</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="choice">
-            <input type="radio" name="simtype" className="sr-only" checked={sim.type === 'esim'} onChange={() => choose('esim')} />
-            <span className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15 text-accent">
-                <Icon name="esim" className="h-6 w-6" />
-              </span>
-              <span>
-                <span className="block font-bold">eSIM</span>
-                <span className="block text-sm text-muted">Instant, nothing to wait for</span>
-              </span>
-            </span>
-            <span className="absolute right-3 top-3 rounded-full bg-warm/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-warm">Fastest</span>
-          </label>
-          <label className="choice">
-            <input type="radio" name="simtype" className="sr-only" checked={sim.type === 'physical'} onChange={() => choose('physical')} />
-            <span className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky/15 text-sky">
-                <Icon name="sim" className="h-6 w-6" />
-              </span>
-              <span>
-                <span className="block font-bold">Physical SIM</span>
-                <span className="block text-sm text-muted">I have a Nimbus SIM card</span>
-              </span>
-            </span>
-          </label>
+        <legend className="sr-only">SIM options</legend>
+        <div className="grid gap-3">
+          {options.map((o) => {
+            const blocker = simBlocker(o, flow.planId, dev);
+            const meta = SIM_OPTIONS[o];
+            return (
+              <label key={o} className={`choice ${blocker ? 'cursor-not-allowed border-dashed opacity-60 hover:border-line hover:bg-raised/30' : ''}`}>
+                <input
+                  type="radio"
+                  name="simoption"
+                  className="sr-only"
+                  checked={flow.sim.option === o && !blocker}
+                  disabled={!!blocker}
+                  onChange={() => choose(o)}
+                  aria-describedby={blocker ? `sim-${o}-why` : undefined}
+                />
+                <span className="flex items-start gap-3">
+                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${blocker ? 'bg-line/40 text-muted' : 'bg-accent/15 text-accent'}`}>
+                    <Icon name={ICONS[o]} className="h-6 w-6" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold">{meta.title}</span>
+                      {o === 'esim' && !blocker && (
+                        <span className="rounded-full bg-warm/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-warm">Instant</span>
+                      )}
+                      {blocker && <span className="rounded-full bg-line px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-muted">Unavailable</span>}
+                    </span>
+                    <span className="block text-sm text-muted">{meta.subtitle}</span>
+                    {blocker && (
+                      <span id={`sim-${o}-why`} className="mt-1.5 flex items-start gap-1.5 text-sm text-ink">
+                        <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0 text-warm" />
+                        {blocker}
+                      </span>
+                    )}
+                  </span>
+                  <span className="shrink-0 font-mono text-sm">{meta.price ? money(meta.price) : 'Free'}</span>
+                </span>
+              </label>
+            );
+          })}
         </div>
       </fieldset>
 
-      <div className="mt-6">
-        {sim.type === 'esim' && <EsimPanel />}
-        {sim.type === 'physical' && <PhysicalPanel />}
-      </div>
+      {flow.sim.option === 'have' && <HaveSimPanel />}
+      {flow.sim.option === 'esim' && ready && (
+        <p className="mt-4 text-sm text-muted">You will install the eSIM on the last step, right after payment.</p>
+      )}
+      {flow.quote && simValid(state) && (
+        <p className="mt-2 text-xs text-muted">
+          Quote {flow.quote.id} is saved for 30 minutes, so you can leave and come back.
+        </p>
+      )}
 
       <StepActions>
-        <button type="button" className="btn-primary" disabled={!sim.done} onClick={() => navigate('/activate/device')}>
-          Continue to your phone
+        <button type="button" className="btn-primary" disabled={!ready} onClick={next}>
+          Continue
           <Icon name="arrowRight" className="h-4 w-4" />
         </button>
       </StepActions>
@@ -79,112 +123,14 @@ export function SimStep() {
   );
 }
 
-function EsimPanel() {
-  const sim = useStore((s) => s.sim);
-  const setSim = useStore((s) => s.setSim);
-  const [generating, setGenerating] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [phase, setPhase] = useState('');
-  const timer = useRef<number>();
-
-  // A download cut short by a reload starts over.
-  useEffect(() => {
-    if (sim.esimStatus === 'downloading') setSim({ esimStatus: 'idle' });
-    return () => window.clearInterval(timer.current);
-  }, []);
-
-  const generate = async () => {
-    setGenerating(true);
-    await latency(700, 1200);
-    setSim({ activationCode: `LPA:1$smdp.nimbus.example$${randomId('NMB-', 16)}` });
-    setGenerating(false);
-  };
-
-  const install = () => {
-    setSim({ esimStatus: 'downloading' });
-    setProgress(0);
-    setPhase('Connecting to profile server');
-    let p = 0;
-    timer.current = window.setInterval(() => {
-      p = Math.min(100, p + 4 + Math.random() * 9);
-      setProgress(p);
-      setPhase(p < 25 ? 'Connecting to profile server' : p < 70 ? 'Downloading eSIM profile' : p < 100 ? 'Installing profile' : 'Done');
-      if (p >= 100) {
-        window.clearInterval(timer.current);
-        setSim({ esimStatus: 'installed', done: true });
-      }
-    }, 220);
-  };
-
-  if (!sim.activationCode) {
-    return (
-      <div className="panel p-5">
-        <h2 className="font-bold">Create your eSIM</h2>
-        <p className="mt-1 text-sm text-muted">We will make a profile tied to your new line and show a QR code to install it.</p>
-        <button type="button" className="btn-primary mt-4" onClick={generate} disabled={generating}>
-          {generating ? <Spinner /> : <Icon name="esim" className="h-4 w-4" />}
-          {generating ? 'Creating eSIM…' : 'Create my eSIM'}
-        </button>
-        <LiveRegion message={generating ? 'Creating your eSIM' : ''} />
-      </div>
-    );
-  }
-
-  return (
-    <div className="panel grid gap-6 p-5 sm:grid-cols-[220px_minmax(0,1fr)] sm:items-start">
-      <div className="mx-auto w-full max-w-[220px]">
-        <QrCode value={sim.activationCode} label="QR code for your Nimbus eSIM profile" />
-        <p className="mt-2 text-center text-xs text-muted">Scan with your phone camera</p>
-      </div>
-      <div className="min-w-0">
-        <h2 className="font-bold">Install your eSIM</h2>
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted">
-          <li>Make sure you are on Wi-Fi.</li>
-          <li>Scan the QR code, or tap install if you are on the phone you are activating.</li>
-          <li>Keep this page open until the profile is installed.</li>
-        </ol>
-        <div className="mt-3">
-          <p className="text-xs font-semibold text-muted">Manual activation code</p>
-          <code className="mt-1 block break-all rounded-lg bg-bg px-3 py-2 font-mono text-xs text-sky">{sim.activationCode}</code>
-        </div>
-
-        <div className="mt-5" aria-live="polite">
-          {sim.esimStatus === 'idle' && (
-            <button type="button" className="btn-primary" onClick={install}>
-              <Icon name="download" className="h-4 w-4" />
-              Install on this phone
-            </button>
-          )}
-          {sim.esimStatus === 'downloading' && (
-            <div>
-              <ProgressBar value={progress} label="eSIM download" />
-              <p className="mt-2 text-sm text-muted">{phase}…</p>
-            </div>
-          )}
-          {sim.esimStatus === 'installed' && (
-            <div className="flex items-center gap-3 rounded-xl border border-ok/40 bg-ok/10 p-3.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ok text-bg motion-safe:animate-pop">
-                <Icon name="check" className="h-6 w-6" />
-              </span>
-              <div>
-                <p className="font-bold">Profile installed</p>
-                <p className="text-sm text-muted">Your eSIM is on the phone. It switches on when you finish checkout.</p>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PhysicalPanel() {
-  const sim = useStore((s) => s.sim);
-  const setSim = useStore((s) => s.setSim);
+function HaveSimPanel() {
+  const sim = useStore((s) => s.flow.sim);
+  const setFlow = useStore((s) => s.setFlow);
   const [value, setValue] = useState(sim.iccid ? groupDigits(sim.iccid) : '');
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const setSim = (patch: Partial<typeof sim>) => setFlow((f) => ({ sim: { ...f.sim, ...patch } }));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -197,12 +143,12 @@ function PhysicalPanel() {
     setChecking(true);
     await latency();
     setChecking(false);
-    setSim({ iccid: digitsOnly(value), done: true });
+    setSim({ iccid: digitsOnly(value), checked: true });
   };
 
   return (
-    <form className="panel p-5" onSubmit={submit} noValidate>
-      <h2 className="font-bold">Enter your SIM number</h2>
+    <form className="panel mt-5 p-5" onSubmit={submit} noValidate>
+      <h2 className="font-bold">Link your SIM card</h2>
       <p className="mt-1 text-sm text-muted">It is the 20-digit number printed on the card, starting with 89.</p>
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
         <Field
@@ -216,7 +162,7 @@ function PhysicalPanel() {
           error={error}
           onChange={(e) => {
             setValue(groupDigits(digitsOnly(e.target.value).slice(0, 20)));
-            if (sim.done) setSim({ done: false });
+            if (sim.checked) setSim({ checked: false });
             if (error) setError(null);
           }}
           hint={
@@ -226,7 +172,7 @@ function PhysicalPanel() {
               onClick={() => {
                 setValue(groupDigits(sampleIccid()));
                 setError(null);
-                setSim({ done: false });
+                setSim({ checked: false });
               }}
             >
               Fill in a sample SIM number
@@ -235,14 +181,14 @@ function PhysicalPanel() {
         />
         <button type="submit" className="btn-ghost sm:mt-[26px]" disabled={checking}>
           {checking && <Spinner />}
-          {checking ? 'Checking…' : 'Check SIM'}
+          {checking ? 'Checking…' : 'Link SIM'}
         </button>
       </div>
       <LiveRegion message={checking ? 'Checking SIM number' : ''} />
-      {sim.done && sim.iccid && (
+      {sim.checked && sim.iccid && (
         <div className="mt-4">
-          <Notice tone="ok" title="SIM card ready" role="status">
-            Ending in {sim.iccid.slice(-4)}. It will connect once you finish checkout.
+          <Notice tone="ok" title="SIM card linked" role="status">
+            Ending in {sim.iccid.slice(-4)}. It connects once you finish.
           </Notice>
         </div>
       )}

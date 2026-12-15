@@ -1,35 +1,65 @@
-import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useEffect } from 'react';
 import { Header, TestModeRibbon } from './components/Header';
 import { Landing } from './pages/Landing';
+import { PlanStep } from './pages/steps/PlanStep';
+import { SignInStep } from './pages/steps/SignInStep';
+import { AlreadyActive } from './pages/steps/AlreadyActive';
 import { SimStep } from './pages/steps/SimStep';
 import { DeviceStep } from './pages/steps/DeviceStep';
-import { NumberStep } from './pages/steps/NumberStep';
-import { PlanStep } from './pages/steps/PlanStep';
-import { CheckoutStep } from './pages/steps/CheckoutStep';
-import { Success } from './pages/Success';
-import { Dashboard } from './pages/Dashboard';
+import { AddressStep } from './pages/steps/AddressStep';
+import { PaymentStep } from './pages/steps/PaymentStep';
+import { DoneStep } from './pages/steps/DoneStep';
+import { AccountRoutes } from './pages/account/AccountRoutes';
 import { PageTitle } from './components/PageTitle';
-import { STEPS, canVisit, firstOpenStep, useStore, type StepId } from './store/useStore';
+import { DemoControls } from './components/DemoControls';
+import { AboutButton } from './components/AboutDialog';
+import { FLOW_STEPS, canVisit, resumeProblem, resumeStep, useStore, type StepId } from './store/useStore';
 
 const stepPages: Record<StepId, () => JSX.Element> = {
+  plan: PlanStep,
+  signin: SignInStep,
   sim: SimStep,
   device: DeviceStep,
-  number: NumberStep,
-  plan: PlanStep,
-  checkout: CheckoutStep,
+  address: AddressStep,
+  payment: PaymentStep,
+  done: DoneStep,
 };
+
+const AFTER_SIM: StepId[] = ['device', 'address', 'payment'];
+
+/** Sends a returning visitor back to SIM choice when their saved quote no longer holds. */
+function ResumeRedirect({ reason }: { reason: string }) {
+  const setFlow = useStore((s) => s.setFlow);
+  const navigate = useNavigate();
+  useEffect(() => {
+    setFlow((f) => {
+      const unavailable = reason.startsWith('The SIM option');
+      return { notice: reason, quote: null, sim: unavailable ? { option: null, iccid: '', checked: false } : f.sim };
+    });
+    navigate('/activate/sim', { replace: true });
+  }, [reason, setFlow, navigate]);
+  return null;
+}
 
 function StepRoute() {
   const { step } = useParams();
   const state = useStore();
-  if (state.account) return <Navigate to="/success" replace />;
-  const known = STEPS.some((s) => s.id === step);
-  if (!known) return <Navigate to={`/activate/${firstOpenStep(state)}`} replace />;
   const id = step as StepId;
-  if (!canVisit(state, id)) return <Navigate to={`/activate/${firstOpenStep(state)}`} replace />;
+  if (!FLOW_STEPS.some((s) => s.id === id)) return <Navigate to={`/activate/${resumeStep(state)}`} replace />;
+  if (state.account && id !== 'done') return <Navigate to={state.flow.orderId ? '/activate/done' : '/account'} replace />;
+  if (id === 'done' && !state.flow.orderId) return <Navigate to={`/activate/${resumeStep(state)}`} replace />;
+  const problem = AFTER_SIM.includes(id) ? resumeProblem(state) : null;
+  if (problem) return <ResumeRedirect reason={problem} />;
+  if (id !== 'done' && !canVisit(state, id)) return <Navigate to={`/activate/${resumeStep(state)}`} replace />;
   const Page = stepPages[id];
   return <Page key={id} />;
+}
+
+function ResumeEntry() {
+  const state = useStore();
+  if (state.account) return <Navigate to="/account" replace />;
+  return <Navigate to={`/activate/${resumeStep(state)}`} replace />;
 }
 
 function ScrollToTop() {
@@ -71,17 +101,18 @@ export default function App() {
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
           <Routes>
             <Route path="/" element={<Landing />} />
-            <Route path="/activate" element={<Navigate to="/activate/sim" replace />} />
+            <Route path="/activate" element={<ResumeEntry />} />
+            <Route path="/activate/already-active" element={<AlreadyActive />} />
             <Route path="/activate/:step" element={<StepRoute />} />
-            <Route path="/success" element={<Success />} />
-            <Route path="/account" element={<Dashboard />} />
+            <Route path="/account/*" element={<AccountRoutes />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
-        <footer className="border-t border-line/70">
+        <footer className="border-t border-line/70 pb-20 sm:pb-16">
           <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <p>Fictional brand and data. Built with AI-assisted engineering (Claude Code).</p>
-            <p className="flex gap-4">
+            <p className="flex flex-wrap gap-4">
+              <AboutButton />
               <a className="underline-offset-4 hover:text-ink hover:underline" href="https://github.com/muzz56/activate-demo">
                 Source
               </a>
@@ -91,6 +122,7 @@ export default function App() {
             </p>
           </div>
         </footer>
+        <DemoControls />
       </div>
     </HashRouter>
   );

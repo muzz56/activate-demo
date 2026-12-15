@@ -1,0 +1,94 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { STORAGE_KEY, useStore, type AccountStatus } from '../store/useStore';
+import { Dialog } from './Dialog';
+import { Icon, Toggle } from './ui';
+
+/** Developer toggles for exercising edge cases: expired quotes, outages, status. */
+export function DemoControls() {
+  const [open, setOpen] = useState(false);
+  const state = useStore();
+  const { dev, flow, account } = state;
+  const setDev = useStore((s) => s.setDev);
+  const setFlow = useStore((s) => s.setFlow);
+  const updateAccount = useStore((s) => s.updateAccount);
+  const reset = useStore((s) => s.reset);
+  const navigate = useNavigate();
+  const [msg, setMsg] = useState('');
+
+  const expire = () => {
+    if (!flow.quote) return;
+    setFlow({ quote: { ...flow.quote, expiresAt: Date.now() - 1000 } });
+    setMsg('Saved quote marked as expired. Continue the flow to see the resume check.');
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Demo controls"
+        className="fixed bottom-4 left-4 z-40 inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-full border border-warm/60 bg-bg/95 px-3.5 text-sm font-semibold text-warm shadow-lg shadow-black/40 backdrop-blur hover:bg-raised sm:px-4"
+      >
+        <Icon name="bolt" className="h-5 w-5 sm:h-4 sm:w-4" />
+        <span className="hidden sm:inline">Demo controls</span>
+      </button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Demo controls">
+        <div className="space-y-5">
+          <p className="text-sm text-muted">Simulate the edge cases a real activation flow has to handle. Everything stays in this browser.</p>
+          <div className="space-y-2">
+            <p className="font-semibold">Simulate expired session</p>
+            <p className="text-sm text-muted">Expires the saved quote. The next activation step sends you back to SIM choice with a notice.</p>
+            <button type="button" className="btn-ghost" onClick={expire} disabled={!flow.quote || !!flow.orderId}>
+              Expire saved quote
+            </button>
+            {!flow.quote && <p className="text-xs text-muted">Choose a SIM option first to create a quote.</p>}
+          </div>
+          <Toggle checked={dev.esimUnavailable} onChange={(v) => setDev({ esimUnavailable: v })} label="eSIM unavailable" description="Marks eSIM as down for maintenance." />
+          <Toggle checked={dev.shipUnavailable} onChange={(v) => setDev({ shipUnavailable: v })} label="SIM cards out of stock" description="Disables the ship-a-SIM option." />
+          <Toggle
+            checked={dev.upgradeEligible}
+            onChange={(v) => setDev({ upgradeEligible: v })}
+            label="Force upgrade eligibility"
+            description="Lets a new line try the phone upgrade journey."
+          />
+          {account && (
+            <div>
+              <label htmlFor="dev-status" className="label">
+                Account status
+              </label>
+              <select
+                id="dev-status"
+                className="input"
+                value={account.status}
+                onChange={(e) => updateAccount((a) => ({ ...a, status: e.target.value as AccountStatus }))}
+              >
+                <option value="active">Active</option>
+                <option value="payment_due">Payment due</option>
+                <option value="suspended">Suspended</option>
+              </select>
+            </div>
+          )}
+          <div className="border-t border-line pt-4">
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => {
+                reset();
+                localStorage.removeItem(STORAGE_KEY);
+                setOpen(false);
+                navigate('/');
+              }}
+            >
+              <Icon name="refresh" className="h-4 w-4" />
+              Reset the whole demo
+            </button>
+          </div>
+          <p role="status" className="text-sm text-ok">
+            {msg}
+          </p>
+        </div>
+      </Dialog>
+    </>
+  );
+}

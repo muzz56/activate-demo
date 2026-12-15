@@ -34,19 +34,19 @@ export function Header() {
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link to="/" className="flex items-center gap-2.5 rounded-lg" aria-label="Nimbus Mobile, home">
           <Logo />
-          <span className="text-lg font-extrabold tracking-tight">
-            Nimbus<span className="text-accent"> Mobile</span>
+          <span className="whitespace-nowrap text-lg font-extrabold tracking-tight">
+            Nimbus<span className="hidden text-accent xs:inline"> Mobile</span>
           </span>
         </Link>
         <nav aria-label="Demo" className="flex items-center gap-1 sm:gap-2">
           {hasAccount && (
-            <Link to="/account" className="btn-quiet">
+            <Link to="/account" className="btn-quiet whitespace-nowrap">
               My account
             </Link>
           )}
-          <button type="button" onClick={() => setConfirm(true)} className="btn-ghost min-h-[40px] px-3 py-1.5 text-sm">
+          <button type="button" onClick={() => setConfirm(true)} className="btn-ghost min-h-[40px] whitespace-nowrap px-3 py-1.5 text-sm" aria-label="Reset demo">
             <Icon name="refresh" className="h-4 w-4" />
-            Reset demo
+            <span className="hidden sm:inline">Reset demo</span>
           </button>
         </nav>
       </div>
@@ -65,7 +65,7 @@ export function Header() {
           </>
         }
       >
-        <p className="text-muted">This clears your SIM, phone, number, plan, test card and account from this browser so you can start over.</p>
+        <p className="text-muted">This clears your plan, SIM, account, test card and orders from this browser so you can start over.</p>
       </Dialog>
     </header>
   );

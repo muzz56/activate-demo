@@ -1,0 +1,97 @@
+import { useEffect, useRef, useState } from 'react';
+import { Icon, ProgressBar } from './ui';
+import { QrCode } from './QrCode';
+import type { EsimStatus } from '../store/types';
+
+/**
+ * Simulated eSIM profile download. Used at activation and when moving the
+ * eSIM to a new phone after an upgrade.
+ */
+export function EsimInstall({
+  status,
+  activationCode,
+  onStatus,
+  installLabel = 'Install on this phone',
+  doneTitle = 'Profile installed',
+  doneBody = 'Your eSIM is on the phone and your line is live.',
+  showQr = true,
+}: {
+  status: EsimStatus;
+  activationCode: string;
+  onStatus: (s: EsimStatus) => void;
+  installLabel?: string;
+  doneTitle?: string;
+  doneBody?: string;
+  showQr?: boolean;
+}) {
+  const [progress, setProgress] = useState(0);
+  const [phase, setPhase] = useState('');
+  const timer = useRef<number>();
+
+  useEffect(() => {
+    // A download cut short by a reload starts over.
+    if (status === 'downloading') onStatus('idle');
+    return () => window.clearInterval(timer.current);
+    // Run once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const install = () => {
+    onStatus('downloading');
+    setProgress(0);
+    let p = 0;
+    timer.current = window.setInterval(() => {
+      p = Math.min(100, p + 4 + Math.random() * 9);
+      setProgress(p);
+      setPhase(p < 25 ? 'Connecting to profile server' : p < 70 ? 'Downloading eSIM profile' : p < 100 ? 'Installing profile' : 'Done');
+      if (p >= 100) {
+        window.clearInterval(timer.current);
+        onStatus('installed');
+      }
+    }, 200);
+  };
+
+  return (
+    <div className={`grid gap-6 ${showQr ? 'sm:grid-cols-[200px_minmax(0,1fr)] sm:items-start' : ''}`}>
+      {showQr && (
+        <div className="mx-auto w-full max-w-[200px]">
+          <QrCode value={activationCode} label="QR code for your Nimbus eSIM profile" />
+          <p className="mt-2 text-center text-xs text-muted">Or scan with the phone's camera</p>
+        </div>
+      )}
+      <div className="min-w-0">
+        {showQr && (
+          <div className="mb-4">
+            <p className="text-xs font-semibold text-muted">Manual activation code</p>
+            <code className="mt-1 block break-all rounded-lg bg-bg px-3 py-2 font-mono text-xs text-sky">{activationCode}</code>
+          </div>
+        )}
+        <div aria-live="polite">
+          {status === 'idle' && (
+            <button type="button" className="btn-primary" onClick={install}>
+              <Icon name="download" className="h-4 w-4" />
+              {installLabel}
+            </button>
+          )}
+          {status === 'downloading' && (
+            <div>
+              <ProgressBar value={progress} label="eSIM download" />
+              <p className="mt-2 text-sm text-muted">{phase || 'Connecting to profile server'}…</p>
+            </div>
+          )}
+          {status === 'installed' && (
+            <div className="flex items-center gap-3 rounded-xl border border-ok/40 bg-ok/10 p-3.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ok text-bg motion-safe:animate-pop">
+                <Icon name="check" className="h-6 w-6" />
+              </span>
+              <div>
+                <p className="font-bold">{doneTitle}</p>
+                <p className="text-sm text-muted">{doneBody}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

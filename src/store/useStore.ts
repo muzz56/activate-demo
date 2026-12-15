@@ -1,96 +1,59 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { CardBrand } from '../lib/cards';
+import { isTrial, type SimOption } from '../data/catalog';
+import type { Account, Dev, Flow, UpgradeDraft } from './types';
 
-export type SimType = 'esim' | 'physical';
-export type EsimStatus = 'idle' | 'downloading' | 'installed';
-export type PortStatus = 'submitted' | 'validating' | 'approved' | 'complete' | 'failed';
+export * from './types';
 
-export interface ImeiResult {
-  imei: string;
-  model: string;
-  compatible: boolean;
-  esim: boolean;
-  reason?: string;
-}
-
-export interface PortRequest {
-  number: string;
-  provider: string;
-  accountNumber: string;
-  holderName: string;
-  status: PortStatus;
-  failReason?: string;
-}
-
-export interface PaymentMethod {
-  token: string;
-  brand: CardBrand;
-  last4: string;
-  expiry: string;
-  name: string;
-}
-
-export interface Charge {
-  id: string;
-  date: string;
-  description: string;
-  amount: number;
-}
-
-export interface OwnedAddOn {
-  id: string;
-  addOnId: string;
-  purchasedAt: string;
-}
-
-export interface Account {
-  number: string;
-  holderName: string;
-  planId: string;
-  pendingPlanId: string | null;
-  autopay: boolean;
-  cycleStart: string;
-  usage: { dataGb: number; minutes: number; texts: number; intlMinutes: number };
-  addOns: OwnedAddOn[];
-  charges: Charge[];
-}
+export const QUOTE_TTL_MS = 30 * 60 * 1000;
 
 export interface State {
-  sim: { type: SimType | null; iccid: string; esimStatus: EsimStatus; activationCode: string; done: boolean };
-  device: {
-    mode: 'byod' | 'buy' | null;
-    imeiResult: ImeiResult | null;
-    purchase: { deviceId: string; colorId: string; storageGb: number; financing: boolean } | null;
-    done: boolean;
-  };
-  number: { mode: 'new' | 'port' | null; areaCode: string; newNumber: string; port: PortRequest | null; done: boolean };
-  planId: string | null;
-  payment: PaymentMethod | null;
-  orderId: string | null;
+  flow: Flow;
   account: Account | null;
+  upgrade: UpgradeDraft;
+  dev: Dev;
 }
 
 interface Actions {
-  setSim: (patch: Partial<State['sim']>) => void;
-  setDevice: (patch: Partial<State['device']>) => void;
-  setNumber: (patch: Partial<State['number']>) => void;
-  setPort: (patch: Partial<PortRequest> | null) => void;
-  setPlan: (planId: string) => void;
-  completeOrder: (args: { payment: PaymentMethod; orderId: string; account: Account }) => void;
+  setFlow: (patch: Partial<Flow> | ((f: Flow) => Partial<Flow>)) => void;
+  setDev: (patch: Partial<Dev>) => void;
+  setAccount: (account: Account | null) => void;
   updateAccount: (fn: (a: Account) => Account) => void;
+  setUpgrade: (patch: Partial<UpgradeDraft>) => void;
+  resetUpgrade: () => void;
   reset: () => void;
 }
 
-export const initialState: State = {
-  sim: { type: null, iccid: '', esimStatus: 'idle', activationCode: '', done: false },
-  device: { mode: null, imeiResult: null, purchase: null, done: false },
-  number: { mode: null, areaCode: '', newNumber: '', port: null, done: false },
+export const initialFlow: Flow = {
   planId: null,
-  payment: null,
+  user: null,
+  sim: { option: null, iccid: '', checked: false },
+  esim: { status: 'idle', activationCode: '' },
+  device: { mode: null, imeiResult: null, purchase: null, done: false },
+  address: null,
+  quote: null,
+  promoCode: null,
   orderId: null,
-  account: null,
+  notice: null,
 };
+
+export const initialUpgrade: UpgradeDraft = {
+  deviceId: null,
+  colorId: '',
+  storageGb: 0,
+  tradeIn: null,
+  tradeInDone: false,
+  financing: true,
+  downPayment: 0,
+  payDone: false,
+  planId: null,
+  protection: false,
+  planDone: false,
+};
+
+const initialDev: Dev = { esimUnavailable: false, shipUnavailable: false, upgradeEligible: false };
+
+export const initialState: State = { flow: initialFlow, account: null, upgrade: initialUpgrade, dev: initialDev };
 
 export const STORAGE_KEY = 'nimbus-activate-demo';
 
@@ -98,61 +61,105 @@ export const useStore = create<State & Actions>()(
   persist(
     (set) => ({
       ...initialState,
-      setSim: (patch) => set((s) => ({ sim: { ...s.sim, ...patch } })),
-      setDevice: (patch) => set((s) => ({ device: { ...s.device, ...patch } })),
-      setNumber: (patch) => set((s) => ({ number: { ...s.number, ...patch } })),
-      setPort: (patch) =>
-        set((s) => ({
-          number: {
-            ...s.number,
-            port: patch === null ? null : ({ ...(s.number.port ?? {}), ...patch } as PortRequest),
-          },
-        })),
-      setPlan: (planId) => set({ planId }),
-      completeOrder: ({ payment, orderId, account }) => set({ payment, orderId, account }),
+      setFlow: (patch) => set((s) => ({ flow: { ...s.flow, ...(typeof patch === 'function' ? patch(s.flow) : patch) } })),
+      setDev: (patch) => set((s) => ({ dev: { ...s.dev, ...patch } })),
+      setAccount: (account) => set({ account }),
       updateAccount: (fn) => set((s) => (s.account ? { account: fn(s.account) } : {})),
+      setUpgrade: (patch) => set((s) => ({ upgrade: { ...s.upgrade, ...patch } })),
+      resetUpgrade: () => set({ upgrade: initialUpgrade }),
       reset: () => set({ ...initialState }),
     }),
     {
       name: STORAGE_KEY,
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
+      // Older saved shapes are simply discarded.
+      migrate: () => initialState as State & Actions,
     },
   ),
 );
 
-/** Ordered activation steps; `done` decides what the stepper unlocks. */
-export const STEPS = [
-  { id: 'sim', label: 'SIM', title: 'SIM or eSIM', back: 'SIM choice' },
+/* ---------- SIM availability ---------- */
+
+export function simBlocker(option: SimOption, planId: string | null, dev: Dev): string | null {
+  if (option === 'ship' && isTrial(planId)) return 'Not available on the free trial. Choose eSIM or use a SIM you already have.';
+  if (option === 'ship' && dev.shipUnavailable) return 'SIM cards are out of stock right now. Choose eSIM or a SIM you already have.';
+  if (option === 'esim' && dev.esimUnavailable) return 'eSIM setup is down for maintenance. Try a SIM card instead.';
+  return null;
+}
+
+/* ---------- Activation steps ---------- */
+
+export const FLOW_STEPS = [
+  { id: 'plan', label: 'Plan', title: 'Choose a plan', back: 'plans' },
+  { id: 'signin', label: 'Account', title: 'Sign in', back: 'sign in' },
+  { id: 'sim', label: 'SIM', title: 'SIM choice', back: 'SIM choice' },
   { id: 'device', label: 'Phone', title: 'Your phone', back: 'your phone' },
-  { id: 'number', label: 'Number', title: 'Your number', back: 'your number' },
-  { id: 'plan', label: 'Plan', title: 'Pick a plan', back: 'plans' },
-  { id: 'checkout', label: 'Checkout', title: 'Checkout', back: 'checkout' },
+  { id: 'address', label: 'Shipping', title: 'Shipping address', back: 'shipping' },
+  { id: 'payment', label: 'Payment', title: 'Payment', back: 'payment' },
+  { id: 'done', label: 'Done', title: 'Finish in the app', back: 'confirmation' },
 ] as const;
 
-export type StepId = (typeof STEPS)[number]['id'];
+export type StepId = (typeof FLOW_STEPS)[number]['id'];
+
+/** Steps that apply to this visitor (shipping only for a mailed SIM). */
+export function visibleSteps(s: State) {
+  return FLOW_STEPS.filter((st) => st.id !== 'address' || s.flow.sim.option === 'ship');
+}
+
+export const quoteExpired = (s: State) => !!s.flow.quote && s.flow.quote.expiresAt < Date.now();
+
+export function simValid(s: State): boolean {
+  const { sim, quote, planId } = s.flow;
+  if (!sim.option || simBlocker(sim.option, planId, s.dev)) return false;
+  if (sim.option === 'have' && !sim.checked) return false;
+  if (!quote || quote.planId !== planId || quote.simOption !== sim.option || quoteExpired(s)) return false;
+  return true;
+}
 
 export function stepDone(s: State, id: StepId): boolean {
+  const f = s.flow;
   switch (id) {
-    case 'sim':
-      return s.sim.done;
-    case 'device':
-      return s.device.done;
-    case 'number':
-      return s.number.done;
     case 'plan':
-      return !!s.planId;
-    case 'checkout':
-      return !!s.account;
+      return !!f.planId;
+    case 'signin':
+      return !!f.user;
+    case 'sim':
+      return simValid(s);
+    case 'device':
+      return f.device.done;
+    case 'address':
+      return f.sim.option !== 'ship' || !!f.address;
+    case 'payment':
+      return !!f.orderId;
+    case 'done':
+      return false;
   }
 }
 
-/** First step that is not finished yet: the furthest a visitor may go. */
-export function firstOpenStep(s: State): StepId {
-  return STEPS.find((step) => !stepDone(s, step.id))?.id ?? 'checkout';
+/** The step a returning visitor resumes at: the first one not finished. */
+export function resumeStep(s: State): StepId {
+  return visibleSteps(s).find((st) => !stepDone(s, st.id))?.id ?? 'done';
 }
 
 export function canVisit(s: State, id: StepId): boolean {
-  const idx = STEPS.findIndex((st) => st.id === id);
-  return STEPS.slice(0, idx).every((st) => stepDone(s, st.id));
+  const steps = visibleSteps(s);
+  const idx = steps.findIndex((st) => st.id === id);
+  if (idx < 0) return false;
+  return steps.slice(0, idx).every((st) => stepDone(s, st.id));
 }
+
+/**
+ * When someone comes back after the SIM step, the saved quote may have expired
+ * or the SIM option may no longer be offered. Returns the reason, or null.
+ */
+export function resumeProblem(s: State): string | null {
+  const f = s.flow;
+  if (f.orderId || !f.sim.option) return null;
+  const blocker = simBlocker(f.sim.option, f.planId, s.dev);
+  if (blocker) return `The SIM option you picked is no longer available. ${blocker}`;
+  if (quoteExpired(s)) return 'Your saved quote expired, so prices may have changed. Please confirm your SIM choice again.';
+  return null;
+}
+
+export const flowStarted = (s: State) => !!s.flow.planId && !s.flow.orderId;

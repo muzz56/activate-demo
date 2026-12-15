@@ -1,24 +1,46 @@
-import { Link } from 'react-router-dom';
-import { firstOpenStep, useStore } from '../store/useStore';
+import { Link, useNavigate } from 'react-router-dom';
+import { FLOW_STEPS, flowStarted, initialFlow, resumeStep, useStore } from '../store/useStore';
 import { PageTitle } from '../components/PageTitle';
 import { Icon } from '../components/ui';
 import { PLANS } from '../data/catalog';
 import { money } from '../lib/format';
+import { seedExistingAccount } from '../store/seed';
 
 export function Landing() {
   const state = useStore();
-  const started = state.sim.type !== null;
-  const next = firstOpenStep(state);
+  const setAccount = useStore((s) => s.setAccount);
+  const setFlow = useStore((s) => s.setFlow);
+  const navigate = useNavigate();
+  const started = flowStarted(state);
+  const next = resumeStep(state);
+  const nextTitle = FLOW_STEPS.find((s) => s.id === next)?.title ?? '';
+
+  const explore = () => {
+    setAccount(seedExistingAccount('alex@nimbus.example', 'Alex Moreno'));
+    setFlow({ ...initialFlow });
+    navigate('/account');
+  };
 
   const features = [
-    { icon: 'esim', title: 'eSIM in a minute', body: 'Generate a QR code and install the profile without waiting for mail.' },
-    { icon: 'phone', title: 'Bring your phone', body: 'Check any IMEI for compatibility, or pick a new phone with 0% financing.' },
-    { icon: 'swap', title: 'Keep your number', body: 'Move it over with your account PIN and watch each transfer step.' },
-    { icon: 'bolt', title: 'Manage it all', body: 'Usage gauges, auto-pay, plan changes and add-ons in one place.' },
+    { icon: 'esim', title: 'eSIM, SIM by mail or your own', body: 'Three SIM paths, with options switched off when a plan or stock does not allow them.' },
+    { icon: 'refresh', title: 'Leave and come back', body: 'Progress and a 30-minute quote are saved. Expired quotes send you back to SIM choice.' },
+    { icon: 'bolt', title: 'A full account area', body: 'Usage, add-ons cart, balance, auto-pay, history, promos, referrals and number transfers.' },
+    { icon: 'phone', title: 'Phone upgrades', body: 'Eligibility, browse, trade-in, financing, delivery or pickup and an order tracker.' },
   ] as const;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
+      {started && !state.account && (
+        <div className="panel mb-8 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between" role="status">
+          <p>
+            <span className="font-semibold">Welcome back.</span> <span className="text-muted">Your activation is saved. Pick up at: {nextTitle}.</span>
+          </p>
+          <Link to="/activate" className="btn-primary">
+            Resume
+            <Icon name="arrowRight" className="h-4 w-4" />
+          </Link>
+        </div>
+      )}
       <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
         <div className="motion-safe:animate-rise">
           <p className="eyebrow">Prepaid · No contract · No credit check</p>
@@ -26,8 +48,8 @@ export function Landing() {
             Switch to Nimbus in about <span className="text-accent">five minutes</span>.
           </PageTitle>
           <p className="mt-5 max-w-xl text-lg text-muted">
-            Pick a SIM or eSIM, bring your phone or get a new one, keep your number, choose a plan and you are online. Plans start at{' '}
-            {money(PLANS[0].price).replace('.00', '')}/month.
+            Try it free for 30 days, or pick a plan from {money(PLANS[1].price).replace('.00', '')}/month. Get an eSIM in a minute, keep your number and manage everything from
+            your account.
           </p>
           <div className="mt-8 flex flex-col gap-3 xs:flex-row">
             {state.account ? (
@@ -36,25 +58,18 @@ export function Landing() {
                 <Icon name="arrowRight" className="h-4 w-4" />
               </Link>
             ) : (
-              <Link to={`/activate/${started ? next : 'sim'}`} className="btn-primary px-6 text-base">
-                {started ? 'Pick up where you left off' : 'Start activation'}
+              <Link to={started ? '/activate' : '/activate/plan'} className="btn-primary px-6 text-base">
+                {started ? 'Resume activation' : 'See plans'}
                 <Icon name="arrowRight" className="h-4 w-4" />
               </Link>
             )}
-            <button
-              type="button"
-              className="btn-ghost px-6 text-base"
-              onClick={() => {
-                const el = document.getElementById('how');
-                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
-                document.getElementById('how-title')?.focus({ preventScroll: true });
-              }}
-            >
-              How it works
-            </button>
+            {!state.account && (
+              <button type="button" className="btn-ghost px-6 text-base" onClick={explore}>
+                Explore an existing account
+              </button>
+            )}
           </div>
-          <p className="mt-4 text-sm text-muted">This is a portfolio demo. Everything runs in your browser with made-up data.</p>
+          <p className="mt-4 text-sm text-muted">A portfolio demo: everything runs in your browser with made-up data.</p>
         </div>
 
         <div className="panel relative mx-auto w-full max-w-sm p-6 motion-safe:animate-rise" aria-hidden="true">
@@ -74,7 +89,7 @@ export function Landing() {
             </div>
           </div>
           <div className="mt-6 grid grid-cols-3 gap-2 text-center text-xs">
-            {['eSIM', '5G', 'Wi-Fi calls'].map((t) => (
+            {['eSIM', '5G+', 'Wi-Fi calls'].map((t) => (
               <span key={t} className="rounded-lg border border-line bg-bg/50 py-2 font-semibold">
                 {t}
               </span>
@@ -83,9 +98,9 @@ export function Landing() {
         </div>
       </div>
 
-      <section id="how" aria-labelledby="how-title" className="mt-20 scroll-mt-6">
-        <h2 id="how-title" tabIndex={-1} className="text-2xl font-extrabold tracking-tight focus:outline-none">
-          What you can do here
+      <section aria-labelledby="how-title" className="mt-20">
+        <h2 id="how-title" className="text-2xl font-extrabold tracking-tight">
+          What this demo covers
         </h2>
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {features.map((f) => (
