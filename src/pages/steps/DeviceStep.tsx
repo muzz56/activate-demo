@@ -1,12 +1,11 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useStore, type Flow } from '../../store/useStore';
+import { needsShipping, useStore, type Flow } from '../../store/useStore';
 import { StepActions, StepLayout } from '../../components/StepLayout';
 import { Field, Icon, LiveRegion, Notice, Spinner } from '../../components/ui';
 import { DEVICES, SAMPLE_TACS, devicePrice, storageLabel, type Device } from '../../data/catalog';
 import { digitsOnly, imeiFromTac, luhnValid } from '../../lib/luhn';
 import { useSource } from '../../data/useSource';
-import { useSourceStatus } from '../../data';
 import { money } from '../../lib/format';
 import { FINANCE_MONTHS } from '../../lib/pricing';
 import { PhoneRender } from '../../components/PhoneRender';
@@ -30,10 +29,25 @@ function useDevice() {
 
 export function DeviceStep() {
   const [device, setDevice] = useDevice();
-  const simOption = useStore((s) => s.flow.sim.option);
+  const flow = useStore((s) => s.flow);
+  const setFlow = useStore((s) => s.setFlow);
   const navigate = useNavigate();
-  // The live API's activation quote has no phone line yet, so buying a phone happens after activation.
-  const buyBlocked = useSourceStatus((s) => s.kind === 'api');
+  const source = useSource();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const shipping = needsShipping(flow);
+
+  // The phone (or no phone) goes on the quote, so the price and shipping step match.
+  const next = async () => {
+    if (!source || !flow.quote) return;
+    setSaving(true);
+    setError(null);
+    const r = await source.setDevice(flow.quote, device.mode === 'buy' ? device.purchase : null);
+    setSaving(false);
+    if (!r.ok) return setError(r.error);
+    setFlow({ quote: r.value });
+    navigate(shipping ? '/activate/address' : '/activate/payment');
+  };
 
   const choose = (mode: 'byod' | 'buy' | 'skip') => {
     if (mode === device.mode) return;
@@ -57,29 +71,15 @@ export function DeviceStep() {
               </span>
             </span>
           </label>
-          <label className={`choice ${buyBlocked ? 'cursor-not-allowed border-dashed bg-transparent hover:border-line' : ''}`}>
-            <input
-              type="radio"
-              name="devmode"
-              className="sr-only"
-              checked={device.mode === 'buy' && !buyBlocked}
-              disabled={buyBlocked}
-              aria-describedby={buyBlocked ? 'buy-why' : undefined}
-              onChange={() => choose('buy')}
-            />
+          <label className="choice">
+            <input type="radio" name="devmode" className="sr-only" checked={device.mode === 'buy'} onChange={() => choose('buy')} />
             <span className="flex items-center gap-4">
-              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-raised ${buyBlocked ? 'text-subtle' : 'text-ink'}`}>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-raised text-ink">
                 <Icon name="bag" className="h-5 w-5" />
               </span>
               <span>
-                <span className={`block text-h3 ${buyBlocked ? 'text-muted' : ''}`}>Buy a phone</span>
-                {buyBlocked ? (
-                  <span id="buy-why" className="block text-sm text-muted">
-                    Not with a new line yet. Upgrade from your account once you're active.
-                  </span>
-                ) : (
-                  <span className="block text-sm text-muted">Pay now or 0% over {FINANCE_MONTHS} months</span>
-                )}
+                <span className="block text-h3">Buy a phone</span>
+                <span className="block text-sm text-muted">Pay now or 0% over {FINANCE_MONTHS} months</span>
               </span>
             </span>
           </label>
@@ -103,10 +103,18 @@ export function DeviceStep() {
         {device.mode === 'buy' && <BuyPanel />}
       </div>
 
+      {error && (
+        <div className="mt-5">
+          <Notice tone="bad" title="We couldn't save your phone choice" role="alert">
+            {error} Your choice is still selected, so use Continue to try again.
+          </Notice>
+        </div>
+      )}
       <StepActions>
-        <button type="button" className="btn-primary" disabled={!device.done} onClick={() => navigate(simOption === 'ship' ? '/activate/address' : '/activate/payment')}>
-          {simOption === 'ship' ? 'Continue to shipping' : 'Continue to payment'}
-          <Icon name="arrowRight" className="h-4 w-4" />
+        <button type="button" className="btn-primary" disabled={!device.done || saving || !source} onClick={() => void next()}>
+          {saving && <Spinner />}
+          {saving ? 'Saving…' : shipping ? 'Continue to shipping' : 'Continue to payment'}
+          {!saving && <Icon name="arrowRight" className="h-4 w-4" />}
         </button>
       </StepActions>
     </StepLayout>

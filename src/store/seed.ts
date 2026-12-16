@@ -32,6 +32,7 @@ export const newNumber = () => `206555${'01'}${String(Math.floor(Math.random() *
 
 /** A brand-new line. Usage is simulated so the dashboard has something to show. */
 export function seedNewAccount(args: {
+  number?: string | null;
   email: string;
   name: string;
   planId: string;
@@ -54,7 +55,7 @@ export function seedNewAccount(args: {
   return {
     email: args.email,
     holderName: args.name,
-    number: newNumber(),
+    number: args.number || newNumber(),
     planId: args.planId,
     pendingPlanId: null,
     status: 'active',

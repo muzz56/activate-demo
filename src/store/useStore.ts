@@ -38,6 +38,7 @@ export const initialFlow: Flow = {
   order: null,
   submitKey: null,
   source: null,
+  phoneNumber: null,
 };
 
 export const initialUpgrade: UpgradeDraft = {
@@ -74,7 +75,7 @@ export const useStore = create<State & Actions>()(
     }),
     {
       name: STORAGE_KEY,
-      version: 4,
+      version: 5,
       storage: createJSONStorage(() => localStorage),
       // Older saved shapes are simply discarded.
       migrate: () => initialState as State & Actions,
@@ -105,9 +106,12 @@ export const FLOW_STEPS = [
 
 export type StepId = (typeof FLOW_STEPS)[number]['id'];
 
-/** Steps that apply to this visitor (shipping only for a mailed SIM). */
+/** A mailed SIM or a new phone both need an address, even when the line itself is an eSIM. */
+export const needsShipping = (f: Flow) => f.sim.option === 'ship' || (f.device.mode === 'buy' && !!f.device.purchase);
+
+/** Steps that apply to this visitor (shipping only when something is mailed). */
 export function visibleSteps(s: State) {
-  return FLOW_STEPS.filter((st) => st.id !== 'address' || s.flow.sim.option === 'ship');
+  return FLOW_STEPS.filter((st) => st.id !== 'address' || needsShipping(s.flow));
 }
 
 export const quoteExpired = (s: State) => !!s.flow.quote && s.flow.quote.expiresAt < Date.now();
@@ -132,7 +136,7 @@ export function stepDone(s: State, id: StepId): boolean {
     case 'device':
       return f.device.done;
     case 'address':
-      return f.sim.option !== 'ship' || !!f.address;
+      return !needsShipping(f) || !!f.address;
     case 'payment':
       return !!f.orderId;
     case 'done':

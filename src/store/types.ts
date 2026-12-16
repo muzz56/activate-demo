@@ -52,6 +52,8 @@ export interface Quote {
   id: string;
   planId: string;
   simOption: SimOption;
+  /** The number the quote will activate on, when the visitor chose one. */
+  phoneNumber?: string | null;
   createdAt: number;
   expiresAt: number;
   pricing?: ServerPricing;
@@ -74,6 +76,8 @@ export interface Flow {
   submitKey: string | null;
   /** Which data source this journey started on. A journey never crosses sources. */
   source: SourceKind | null;
+  /** A number the visitor picked for the new line; null means one is assigned. */
+  phoneNumber: string | null;
 }
 
 export interface Txn {

@@ -46,6 +46,9 @@ export function DoneStep() {
 
   if (!account || !flow.orderId) return <Navigate to="/" replace />;
   const plan = planById(account.planId);
+  // A shipped line gets its number on activation; a chosen number is known from the start.
+  const number = account.number || flow.phoneNumber || '';
+  const boughtPhone = flow.device.mode === 'buy' && !!flow.device.purchase;
   const paid = account.transactions.find((t) => t.id === flow.orderId)?.amount ?? quote(flow).total;
   const option = flow.sim.option;
   const esim = order?.esim;
@@ -65,7 +68,14 @@ export function DoneStep() {
       title={`You're in, ${account.holderName.split(' ')[0]}!`}
       intro={
         <>
-          Your Nimbus number is <span className="num font-semibold text-ink">{formatPhone(account.number)}</span>. Finish setting up in the app. It takes about a minute.
+          {number ? (
+            <>
+              Your Nimbus number is <span className="num font-semibold text-ink">{formatPhone(number)}</span>.
+            </>
+          ) : (
+            'Your number is assigned the moment your line goes live.'
+          )}{' '}
+          Finish setting up in the app. It takes about a minute.
         </>
       }
       aside={false}
@@ -113,7 +123,7 @@ export function DoneStep() {
           )}
           {option === 'ship' && account.address && (
             <section className="panel p-5 sm:p-6">
-              <h2 className="text-h3">Your SIM is on its way</h2>
+              <h2 className="text-h3">{boughtPhone ? 'Your SIM and phone are on their way' : 'Your SIM is on its way'}</h2>
               <p className="mt-1 text-sm text-muted">
                 Shipping to {account.address.line1}, {account.address.city}, {account.address.state} {account.address.zip}. Arrives in 2 to 4 business days. Tracking{' '}
                 <span className="num text-ink">NMS{flow.orderId.slice(3)}</span>.
@@ -138,7 +148,7 @@ export function DoneStep() {
             </div>
             <div>
               <dt className="text-muted">Your number</dt>
-              <dd className="num font-semibold">{formatPhone(account.number)}</dd>
+              <dd className="num font-semibold">{number ? formatPhone(number) : 'Assigned when your line goes live'}</dd>
             </div>
             <div>
               <dt className="text-muted">Plan</dt>

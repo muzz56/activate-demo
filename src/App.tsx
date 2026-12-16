@@ -1,4 +1,4 @@
-import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { HashRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useEffect } from 'react';
 import { Header, TestModeRibbon } from './components/Header';
 import { Landing } from './pages/Landing';
@@ -11,11 +11,12 @@ import { AddressStep } from './pages/steps/AddressStep';
 import { PaymentStep } from './pages/steps/PaymentStep';
 import { DoneStep } from './pages/steps/DoneStep';
 import { AccountRoutes } from './pages/account/AccountRoutes';
+import { Notice } from './components/ui';
 import { PageTitle } from './components/PageTitle';
 import { DemoControls } from './components/DemoControls';
 import { AboutButton } from './components/AboutDialog';
 import { FLOW_STEPS, canVisit, initialFlow, resumeProblem, resumeStep, useStore, type StepId } from './store/useStore';
-import { getSource, onSignedOut } from './data';
+import { getSource, onSignedOut, useSourceStatus } from './data';
 
 const stepPages: Record<StepId, () => JSX.Element> = {
   plan: PlanStep,
@@ -82,10 +83,38 @@ function NotFound() {
   );
 }
 
+/** Shown after the API session ends, so a vanished account has a reason and a way back. */
+function SignedOutBanner() {
+  const reason = useSourceStatus((s) => s.signedOut);
+  if (!reason) return null;
+  return (
+    <div className="mx-auto mt-6 max-w-6xl px-5 sm:px-6">
+      <Notice tone="warm" title={reason === 'expired' ? 'Your demo session ended' : 'You were signed out'} role="status">
+        <p>
+          {reason === 'expired'
+            ? 'Demo accounts reset an hour after you last use them. Sign in again for a fresh copy.'
+            : 'Your session ended. Sign in again to carry on.'}
+        </p>
+        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+          <Link to="/activate/signin" className="link" onClick={() => useSourceStatus.setState({ signedOut: null })}>
+            Sign in again
+          </Link>
+          <button type="button" className="link" onClick={() => useSourceStatus.setState({ signedOut: null })}>
+            Dismiss
+          </button>
+        </div>
+      </Notice>
+    </div>
+  );
+}
+
 /** Picks the data source once, and sets aside saved progress that belongs to the other one. */
 function SourceGuard() {
   useEffect(() => {
-    onSignedOut(() => useStore.setState((s) => ({ account: s.account?.source === 'api' ? null : s.account, flow: s.flow.source === 'api' ? { ...initialFlow } : s.flow })));
+    onSignedOut((reason) => {
+      useStore.setState((s) => ({ account: s.account?.source === 'api' ? null : s.account, flow: s.flow.source === 'api' ? { ...initialFlow } : s.flow }));
+      useSourceStatus.setState({ signedOut: reason === 'DEMO_SESSION_EXPIRED' ? 'expired' : 'ended' });
+    });
     void getSource().then((src) => {
       const s = useStore.getState();
       const flowSource = s.flow.source;
@@ -120,6 +149,7 @@ export default function App() {
         <TestModeRibbon />
         <Header />
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+          <SignedOutBanner />
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/activate" element={<ResumeEntry />} />

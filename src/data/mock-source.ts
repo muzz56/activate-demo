@@ -87,9 +87,20 @@ export const mockSource: NimbusSource = {
     return ok(simulateUsageDay(current));
   },
 
-  async createQuote({ planId, simOption }) {
+  async createQuote({ planId, simOption, phoneNumber }) {
     const now = Date.now();
-    return ok({ id: randomId('Q-', 8), planId, simOption, createdAt: now, expiresAt: now + QUOTE_TTL_MS });
+    return ok({ id: randomId('Q-', 8), planId, simOption, phoneNumber, createdAt: now, expiresAt: now + QUOTE_TTL_MS });
+  },
+
+  async setDevice(quote) {
+    return ok(quote);
+  },
+
+  async availableNumbers(areaCode) {
+    await latency(300, 600);
+    const picks = new Set<string>();
+    while (picks.size < 4) picks.add(`${areaCode}555${'01'}${String(Math.floor(Math.random() * 100)).padStart(2, '0')}`);
+    return ok([...picks]);
   },
 
   async checkSim() {
@@ -127,6 +138,7 @@ export const mockSource: NimbusSource = {
     const bought = p ? deviceById(p.deviceId) : null;
     const deviceName = bought ? bought.name : flow.device.imeiResult?.compatible ? flow.device.imeiResult.model : 'Your current phone';
     const account = seedNewAccount({
+      number: flow.phoneNumber,
       email: flow.user!.email,
       name: flow.user!.name,
       planId: flow.planId!,

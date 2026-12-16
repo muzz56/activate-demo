@@ -6,7 +6,7 @@ import { Field, Icon, LiveRegion, Notice, Spinner, type IconName } from '../../c
 import { SIM_OPTIONS, type SimOption } from '../../data/catalog';
 import { digitsOnly, luhnValid } from '../../lib/luhn';
 import { useSource } from '../../data/useSource';
-import { groupDigits, money } from '../../lib/format';
+import { formatPhone, groupDigits, money } from '../../lib/format';
 
 export function validateIccid(raw: string): string | null {
   const d = digitsOnly(raw);
@@ -35,7 +35,7 @@ export function SimStep() {
       sim: { option, iccid: option === f.sim.option ? f.sim.iccid : '', checked: option === f.sim.option ? f.sim.checked : false },
       // The quote is priced for one SIM option, so a new choice is re-quoted on Continue.
       quote: f.quote && f.quote.simOption === option ? f.quote : null,
-      address: option === 'ship' ? f.address : null,
+      address: option === 'ship' || f.device.mode === 'buy' ? f.address : null,
       notice: null,
     }));
   };
@@ -46,11 +46,18 @@ export function SimStep() {
 
   const next = async () => {
     if (!opt || !source) return;
-    if (simValid(state)) return navigate('/activate/device');
+    if (simValid(state) && (flow.quote?.phoneNumber ?? null) === flow.phoneNumber) return navigate('/activate/device');
     // A new or expired quote is priced again by the data source.
     setSaving(true);
     setError(null);
-    const r = await source.createQuote({ planId: flow.planId!, simOption: opt, iccid: flow.sim.iccid, previous: flow.quote });
+    const r = await source.createQuote({
+      planId: flow.planId!,
+      simOption: opt,
+      iccid: flow.sim.iccid,
+      previous: flow.quote,
+      purchase: flow.device.mode === 'buy' ? flow.device.purchase : null,
+      phoneNumber: flow.phoneNumber,
+    });
     setSaving(false);
     if (!r.ok) {
       setError(r.error);
@@ -121,6 +128,7 @@ export function SimStep() {
       {flow.sim.option === 'esim' && ready && (
         <p className="mt-4 text-sm text-muted">You'll install the eSIM on the last step, right after payment.</p>
       )}
+      {ready && <NumberPanel />}
       {flow.quote && simValid(state) && (
         <p className="mt-2 text-caption text-subtle">
           Quote {flow.quote.id} is saved for 30 minutes, so you can leave and come back.
@@ -224,5 +232,77 @@ function HaveSimPanel() {
         </div>
       )}
     </form>
+  );
+}
+
+/** Optional: pick the new line's number from four free ones, or let us assign one. */
+function NumberPanel() {
+  const chosen = useStore((s) => s.flow.phoneNumber);
+  const setFlow = useStore((s) => s.setFlow);
+  const source = useSource();
+  const [numbers, setNumbers] = useState<string[] | null>(chosen ? [chosen] : null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = async () => {
+    if (!source) return;
+    setLoading(true);
+    setError(null);
+    const r = await source.availableNumbers('206');
+    setLoading(false);
+    if (!r.ok) return setError(r.error);
+    setNumbers(chosen && !r.value.includes(chosen) ? [chosen, ...r.value.slice(0, 3)] : r.value);
+  };
+
+  return (
+    <section aria-labelledby="num-title" className="panel mt-5 p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="num-title" className="text-h3">
+            Your new number
+          </h2>
+          <p className="mt-0.5 text-sm text-muted">
+            {chosen ? <>Your line will activate on <span className="num font-medium text-ink">{formatPhone(chosen)}</span>.</> : "We'll assign one in the 206 area, or you can choose."}
+          </p>
+        </div>
+        {!numbers && (
+          <button type="button" className="btn-quiet -mr-2" onClick={() => void load()} disabled={loading || !source}>
+            {loading && <Spinner />}
+            {loading ? 'Finding numbers…' : 'Choose a number'}
+          </button>
+        )}
+      </div>
+      {numbers && (
+        <div role="radiogroup" aria-label="Phone number" className="mt-4 flex flex-wrap gap-2">
+          {[null, ...numbers].map((n) => (
+            <button
+              key={n ?? 'any'}
+              type="button"
+              role="radio"
+              aria-checked={chosen === n}
+              className="seg-item num rounded-pill border border-line px-4"
+              onClick={() => setFlow({ phoneNumber: n })}
+            >
+              {n ? formatPhone(n) : 'Any number'}
+            </button>
+          ))}
+          <button type="button" className="btn-quiet" onClick={() => void load()} disabled={loading}>
+            {loading ? <Spinner /> : <Icon name="refresh" className="h-4 w-4" />}
+            More numbers
+          </button>
+        </div>
+      )}
+      {error && (
+        <div className="mt-4">
+          <Notice tone="bad" title="We couldn't load numbers" role="alert">
+            {error}{' '}
+            <button type="button" className="link" onClick={() => void load()}>
+              Try again
+            </button>
+          </Notice>
+        </div>
+      )}
+      <LiveRegion message={loading ? 'Finding numbers' : ''} />
+    </section>
   );
 }

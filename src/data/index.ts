@@ -16,17 +16,19 @@ export interface SourceStatus {
   reason: SourceReason | null;
   /** Health-check round trip, for the data source dialog. */
   latencyMs: number | null;
+  /** Why the API session ended, for the banner that asks the visitor to sign in again. */
+  signedOut: 'expired' | 'ended' | null;
 }
 
-export const useSourceStatus = create<SourceStatus>(() => ({ phase: 'checking', kind: null, reason: null, latencyMs: null }));
+export const useSourceStatus = create<SourceStatus>(() => ({ phase: 'checking', kind: null, reason: null, latencyMs: null, signedOut: null }));
 
 const params = new URLSearchParams(globalThis.location?.search ?? '');
 const forcedMock = params.has('mock');
 const realtime = params.has('poll') ? 'poll' : 'sse';
 
-let signedOutHandler: () => void = () => {};
+let signedOutHandler: (reason: string | null) => void = () => {};
 /** Called when the API refresh token is rejected and the visitor must sign in again. */
-export const onSignedOut = (fn: () => void) => {
+export const onSignedOut = (fn: (reason: string | null) => void) => {
   signedOutHandler = fn;
 };
 
@@ -77,7 +79,7 @@ export function getSource(): Promise<NimbusSource> {
     if (forcedMock) return done(mockSource, 'forced');
     const ms = await healthy(API_URL);
     if (ms === null) return done(mockSource, 'unreachable');
-    return done(createApiSource(API_URL, { onSignedOut: () => signedOutHandler(), realtime }), 'live', ms);
+    return done(createApiSource(API_URL, { onSignedOut: (reason) => signedOutHandler(reason), realtime }), 'live', ms);
   })();
   return picked;
 }

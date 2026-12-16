@@ -11,8 +11,10 @@ export function AddressStep() {
   const setFlow = useStore((s) => s.setFlow);
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
+  const phone = flow.device.mode === 'buy' && !!flow.device.purchase;
+  const what = phone && flow.sim.option === 'ship' ? 'your phone and SIM' : phone ? 'your phone' : 'your SIM';
   return (
-    <StepLayout step="address" title="Where should we send your SIM?" intro="Standard shipping is free and takes 2 to 4 business days. We only ship within the US.">
+    <StepLayout step="address" title={`Where should we send ${what}?`} intro="Standard shipping is free and takes 2 to 4 business days. We only ship within the US.">
       {error && (
         <div className="mb-5">
           <Notice tone="bad" title="We couldn't save that address" role="alert">

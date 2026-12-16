@@ -6,6 +6,7 @@ import { money } from '../../lib/format';
 import { round2 } from '../../lib/pricing';
 import { latency, randomId } from '../../lib/sim';
 import { PlanDialog, SectionHeader, savingsTip, txn, useFlash } from './shared';
+import { useSource } from '../../data/useSource';
 
 export function PromotionsPage() {
   const account = useStore((s) => s.account)!;
@@ -14,6 +15,24 @@ export function PromotionsPage() {
   const [planFor, setPlanFor] = useState<string | null>(null);
   const tip = savingsTip(account);
   const vouchers = account.transactions.filter((t) => t.description.startsWith('Voucher'));
+  const source = useSource();
+  const live = source?.kind === 'api' && !!source.applyAccountPromo;
+
+  /** Live: promos and vouchers alike become balance credit on the API, once per account. */
+  const applyLive = async (code: string): Promise<string | null> => {
+    const r = await source!.applyAccountPromo!(code);
+    if (!r.ok) return r.error;
+    const added = r.value.promos.find((p) => p.code === code);
+    updateAccount((a) => ({
+      ...a,
+      balance: r.value.balance,
+      usedCodes: [...new Set([...a.usedCodes, code])],
+      promos: r.value.promos.map((p) => ({ id: p.code, code: p.code, title: p.label, detail: `${money(p.credit)} credit on your balance` })),
+      transactions: added ? [...a.transactions, txn(`Voucher ${code}`, -added.credit, 'Balance', 'VC-')] : a.transactions,
+    }));
+    flash(added ? `${money(added.credit)} added to your balance.` : `${code} applied.`);
+    return null;
+  };
 
   const applyPromo = async (code: string): Promise<string | null> => {
     await latency(500, 900);
@@ -68,8 +87,8 @@ export function PromotionsPage() {
         </section>
       )}
       <div className="grid gap-6 md:grid-cols-2">
-        <CodeBox id="promo" title="Promo code" hint="Try LOYAL5 or DATA5." button="Apply" onSubmit={applyPromo} />
-        <CodeBox id="voucher" title="Voucher" hint="Try GIFT10 or VOUCHER25. The value goes to your balance." button="Redeem" onSubmit={redeemVoucher} />
+        <CodeBox id="promo" title="Promo code" hint={live ? 'Try CLOUD9 or SKYHIGH. The credit goes to your balance.' : 'Try LOYAL5 or DATA5.'} button="Apply" onSubmit={live ? applyLive : applyPromo} />
+        <CodeBox id="voucher" title="Voucher" hint={live ? 'Try VOUCHER25. The value goes to your balance.' : 'Try GIFT10 or VOUCHER25. The value goes to your balance.'} button="Redeem" onSubmit={live ? applyLive : redeemVoucher} />
       </div>
       <section aria-labelledby="pr-active" className="panel p-5 sm:p-6">
         <h2 id="pr-active" className="text-h3">

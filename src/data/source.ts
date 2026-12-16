@@ -1,6 +1,6 @@
 import type { CardFormValues } from '../components/CardFields';
 import type { Condition, SimOption } from '../data/catalog';
-import type { Account, Address, Flow, ImeiResult, PaymentMethod, PhoneOrder, Quote, UpgradeDraft } from '../store/types';
+import type { Account, Address, DevicePurchase, Flow, ImeiResult, PaymentMethod, PhoneOrder, Quote, UpgradeDraft } from '../store/types';
 
 /**
  * The one seam between screens and data. Screens call a NimbusSource and never know
@@ -76,7 +76,14 @@ export interface NimbusSource {
   refreshAccount(current: Account): Promise<Result<Account>>;
 
   /* Activation. */
-  createQuote(args: { planId: string; simOption: SimOption; iccid: string; previous: Quote | null }): Promise<Result<Quote>>;
+  /** Prices the SIM choice; a phone already picked and a chosen number carry over to the quote. */
+  createQuote(args: { planId: string; simOption: SimOption; iccid: string; previous: Quote | null; purchase: DevicePurchase | null; phoneNumber: string | null }): Promise<Result<Quote>>;
+  /** Adds, changes or removes the phone on the activation order. */
+  setDevice(quote: Quote, purchase: DevicePurchase | null): Promise<Result<Quote>>;
+  /** Four free numbers to choose from for the new line. */
+  availableNumbers(areaCode: string): Promise<Result<string[]>>;
+  /** Live only: an account promo or voucher, credited to the balance. */
+  applyAccountPromo?(code: string): Promise<Result<{ balance: number; promos: { code: string; label: string; credit: number }[] }>>;
   checkSim(iccid: string): Promise<Result<true>>;
   checkDevice(imei: string): Promise<Result<ImeiResult>>;
   setShipping(quote: Quote, address: Address): Promise<Result<Quote>>;

@@ -48,8 +48,8 @@ The critique behind the redesign is in [`docs/design-critique.md`](docs/design-c
 
 1. **Plan:** four plan cards led by the data allowance, with network, speed, price and perks. The most picked plan is highlighted, and a $0 free trial sits below.
 2. **Sign in or create an account** with a 6-digit emailed code, no passwords. The demo shows the code on screen instead of emailing it. An email that already has a line branches to "You already have an active line, go to your account".
-3. **SIM choice:** eSIM (instant), ship me a SIM ($5) or "I already have a SIM" (20-digit number with a Luhn check). Options can be unavailable and show as disabled cards with the reason, for example no shipped SIM on the free trial.
-4. **Your phone (optional):** bring your own with an IMEI compatibility check, buy a phone with colour, storage and 0% financing, or skip.
+3. **SIM choice:** eSIM (instant), ship me a SIM ($5) or "I already have a SIM" (20-digit number with a Luhn check), plus an optional choice of your new number. Options can be unavailable and show as disabled cards with the reason, for example no shipped SIM on the free trial.
+4. **Your phone (optional):** bring your own with an IMEI compatibility check, buy a phone with colour, storage and 0% financing (it ships, so an address is asked for even with an eSIM), or skip.
 5. **Shipping address:** only for the shipped SIM.
 6. **Payment:** order summary (plan, SIM, phone, tax), promo or voucher code, and card registration with a test card.
 7. **Confirmation:** "You're in!" with your new number and live order status, then "finish in the app" with a QR code, app badges and, for eSIM, the profile install with a progress meter driven by the server.
@@ -78,7 +78,7 @@ Eligibility check (current phone, months with Nimbus, "not yet eligible, eligibl
 - **Existing customer:** "Explore an existing account" on the home page, or sign in as `alex@nimbus.example` (`sam@nimbus.example` in the offline demo). That account is eligible for an upgrade.
 - **Offline demo:** add `?mock` to the URL, or pick "Use the offline demo instead" from the data source label in the top strip.
 - **Demo controls** (bottom-left button): expire the saved quote, take eSIM or shipped SIMs offline, change the account status or force upgrade eligibility.
-- **Test codes:** `WELCOME10`, `HALFOFF`, `FREESIM` and `VOUCHER25` at checkout; `LOYAL5`, `DATA5`, `GIFT10` in the account.
+- **Test codes:** `WELCOME10`, `HALFOFF`, `FREESIM` and `VOUCHER25` at checkout; in the account, `CLOUD9` and `SKYHIGH` on live data, or `LOYAL5`, `DATA5` and `GIFT10` in the offline demo.
 - **Test cards:** only published payment test numbers work. `4000 0000 0000 0002` always declines. Any other number is refused. Cards are tokenized by the API's mock payments service, so no real payment provider is ever called.
 
 ## Architecture
@@ -95,7 +95,8 @@ flowchart LR
 - **Small client, no Apollo:** a fetch-based client ([`src/data/client.ts`](src/data/client.ts)) adds the bearer token, refreshes it once on `UNAUTHENTICATED`, and maps errors and rate limits to plain-language messages.
 - **Payments:** the card goes straight to the mock payments endpoint and only the token reaches GraphQL.
 - **Order status:** streamed over server-sent events, with polling every 2 seconds when a stream drops or isn't available (`?poll` forces it).
-- **Still local:** add-ons checkout, add funds, account promo codes, number transfers and referrals run in the browser in both modes, since the API doesn't cover them yet.
+- **Demo accounts:** each sign-in as a seeded demo customer gets a private sandbox copy for an hour. When it ends, the app says so and asks you to sign in again.
+- **Still local:** add-ons checkout, add funds, number transfers and referrals run in the browser in both modes, since the API doesn't cover them yet.
 
 ## Stack
 

@@ -78,9 +78,9 @@ export function friendlyError(e: unknown): string {
   return 'Something went wrong. Try again in a moment.';
 }
 
-type GqlResponse<T> = { data?: T | null; errors?: { message: string; extensions?: { code?: string; retryAfterSeconds?: number } }[] };
+type GqlResponse<T> = { data?: T | null; errors?: { message: string; extensions?: { code?: string; retryAfterSeconds?: number; reason?: string } }[] };
 
-export function createClient(uri: string, onSignedOut: () => void) {
+export function createClient(uri: string, onSignedOut: (reason: string | null) => void) {
   let refreshing: Promise<string | null> | null = null;
 
   /** One refresh at a time; concurrent failures wait for the same promise. */
@@ -99,12 +99,17 @@ export function createClient(uri: string, onSignedOut: () => void) {
         });
         const json = (await res.json()) as GqlResponse<{ refreshSession?: Tokens }>;
         const next = json.data?.refreshSession;
-        if (!next) throw new Error('refresh failed');
+        if (!next) {
+          // DEMO_SESSION_EXPIRED: the demo sandbox ended, so a sign-in gets a fresh copy.
+          tokenStore.clear();
+          onSignedOut(json.errors?.[0]?.extensions?.reason ?? null);
+          return null;
+        }
         tokenStore.set(next);
         return next.accessToken;
       } catch {
         tokenStore.clear();
-        onSignedOut();
+        onSignedOut(null);
         return null;
       } finally {
         refreshing = null;
