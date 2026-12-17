@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import { getSource, type LiveOrder, type OrderStatus } from '.';
 

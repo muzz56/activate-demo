@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { isTrial, type SimOption } from '../data/catalog';
@@ -79,9 +80,21 @@ export const useStore = create<State & Actions>()(
       storage: createJSONStorage(() => localStorage),
       // Older saved shapes are simply discarded.
       migrate: () => initialState as State & Actions,
+      // Server-rendered HTML and the first client render both use the initial state; the saved
+      // state loads right after (see Providers), so hydration never mismatches.
+      skipHydration: true,
     },
   ),
 );
+
+/** True once the saved state has loaded. Guards that redirect wait for it. */
+export function useHydrated() {
+  return useSyncExternalStore(
+    (cb) => useStore.persist.onFinishHydration(cb),
+    () => useStore.persist.hasHydrated(),
+    () => false,
+  );
+}
 
 /* ---------- SIM availability ---------- */
 
@@ -94,17 +107,8 @@ export function simBlocker(option: SimOption, planId: string | null, dev: Dev): 
 
 /* ---------- Activation steps ---------- */
 
-export const FLOW_STEPS = [
-  { id: 'plan', label: 'Plan', title: 'Choose a plan', back: 'plans' },
-  { id: 'signin', label: 'Account', title: 'Sign in', back: 'sign in' },
-  { id: 'sim', label: 'SIM', title: 'SIM choice', back: 'SIM choice' },
-  { id: 'device', label: 'Phone', title: 'Your phone', back: 'your phone' },
-  { id: 'address', label: 'Shipping', title: 'Shipping address', back: 'shipping' },
-  { id: 'payment', label: 'Payment', title: 'Payment', back: 'payment' },
-  { id: 'done', label: 'Done', title: 'Finish in the app', back: 'confirmation' },
-] as const;
-
-export type StepId = (typeof FLOW_STEPS)[number]['id'];
+import { FLOW_STEPS, type StepId } from './steps';
+export { FLOW_STEPS, type StepId };
 
 /** A mailed SIM or a new phone both need an address, even when the line itself is an eSIM. */
 export const needsShipping = (f: Flow) => f.sim.option === 'ship' || (f.device.mode === 'buy' && !!f.device.purchase);

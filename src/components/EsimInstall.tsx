@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import { Icon, ProgressBar } from './ui';
 import { QrCode } from './QrCode';
@@ -29,7 +31,7 @@ export function EsimInstall({
 }) {
   const [progress, setProgress] = useState(0);
   const [phase, setPhase] = useState('');
-  const timer = useRef<number>();
+  const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     // A download cut short by a reload starts over.

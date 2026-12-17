@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import { Dialog } from './Dialog';
 
@@ -15,10 +17,10 @@ export function AboutButton() {
         <div className="space-y-3 text-muted">
           <p className="text-ink">{ABOUT_TEXT}</p>
           <p>
-            Nimbus Mobile is made up. Plans, phones, stores, numbers and payments are all fake, and everything runs in your browser with no backend. Only published test
-            card numbers are accepted.
+            Nimbus Mobile is made up. Plans, phones, stores, numbers and payments are all fake. Data comes from a demo Nimbus API through this app&apos;s own server,
+            with a built-in offline copy if the API is away. Only published test card numbers are accepted.
           </p>
-          <p>Built with React, TypeScript, Vite, Tailwind and Zustand, with AI-assisted engineering (Claude Code).</p>
+          <p>Built with Next.js (App Router), React, TypeScript, Tailwind and Zustand, hosted on Vercel, with AI-assisted engineering (Claude Code).</p>
         </div>
       </Dialog>
     </>

@@ -1,40 +1,41 @@
 {
   "name": "activate-demo",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview",
+    "dev": "next dev --port 4317",
+    "build": "next build",
+    "start": "next start --port 4317",
     "test": "vitest run",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc --noEmit",
     "codegen": "graphql-codegen --config codegen.ts && node scripts/pure-documents.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/instrument-sans": "^5.3.1",
-    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "lucide-react": "^1.92.0",
+    "next": "^16.5.3",
     "qrcode": "^1.5.4",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-router-dom": "^6.30.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@graphql-codegen/cli": "^5.0.7",
     "@graphql-codegen/client-preset": "^4.8.3",
     "@graphql-typed-document-node/core": "^3.2.0",
+    "@types/node": "^22.20.8",
     "@types/qrcode": "^1.5.6",
-    "@types/react": "^18.3.33",
-    "@types/react-dom": "^18.3.7",
-    "@vitejs/plugin-react": "^4.7.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.7.1",
     "graphql": "^16.15.0",
     "postcss": "^8.5.35",
     "tailwindcss": "^3.4.19",
-    "typescript": "~5.6.3",
-    "vite": "^5.4.21",
-    "vitest": "^2.1.9"
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  },
+  "engines": {
+    "node": ">=20.9"
   }
 }

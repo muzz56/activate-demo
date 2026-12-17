@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 
 export type Theme = 'light' | 'dark';
@@ -22,8 +24,15 @@ function apply(theme: Theme) {
 
 /** Theme follows the OS until the visitor picks one; the pick is kept apart from demo data so Reset doesn't flip it. */
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => stored() ?? systemTheme());
-  useEffect(() => apply(theme), [theme]);
+  // Unknown during server rendering; the inline script in the root layout already set it on <html>.
+  const [theme, setTheme] = useState<Theme | null>(null);
+  useEffect(() => {
+    const current = document.documentElement.dataset.theme;
+    setTheme(current === 'light' || current === 'dark' ? current : (stored() ?? systemTheme()));
+  }, []);
+  useEffect(() => {
+    if (theme) apply(theme);
+  }, [theme]);
   useEffect(() => {
     const m = media();
     const onChange = () => {
@@ -33,7 +42,7 @@ export function useTheme() {
     return () => m.removeEventListener('change', onChange);
   }, []);
   const toggle = () => {
-    const next: Theme = theme === 'light' ? 'dark' : 'light';
+    const next: Theme = (theme ?? systemTheme()) === 'light' ? 'dark' : 'light';
     try {
       localStorage.setItem(KEY, next);
     } catch {

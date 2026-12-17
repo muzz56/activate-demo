@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Field, Icon, Spinner } from './ui';
 import { US_STATES } from '../data/catalog';

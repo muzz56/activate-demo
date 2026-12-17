@@ -1,3 +1,5 @@
+'use client';
+
 import { useId, type ReactNode, type InputHTMLAttributes, forwardRef } from 'react';
 import * as L from 'lucide-react';
 

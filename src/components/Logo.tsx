@@ -1,3 +1,5 @@
+'use client';
+
 import { useId } from 'react';
 
 /** The Nimbus "signal cloud": four bars clipped by a cloud. Flare on both themes (per the brand kit v2.0). */

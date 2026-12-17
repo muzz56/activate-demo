@@ -1,3 +1,5 @@
+'use client';
+
 import type { ReactNode } from 'react';
 import type { Plan } from '../data/catalog';
 import { Amount, Icon } from './ui';

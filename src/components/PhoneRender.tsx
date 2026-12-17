@@ -1,3 +1,5 @@
+'use client';
+
 import { useId } from 'react';
 
 export type CameraStyle = 'island' | 'triple' | 'pill' | 'strip' | 'solo';

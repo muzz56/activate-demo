@@ -1,5 +1,7 @@
+'use client';
+
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '../lib/router';
 import { useStore, STORAGE_KEY } from '../store/useStore';
 import { Dialog } from './Dialog';
 import { Icon } from './ui';
@@ -59,7 +61,13 @@ export function Header() {
         <Link to="/" className="flex h-11 items-center rounded-xs text-ink" aria-label="Nimbus Mobile, home">
           <Logo />
         </Link>
-        <nav aria-label="Demo" className="flex items-center gap-1">
+        <nav aria-label="Main" className="flex items-center gap-1">
+          <Link to="/plans" className="hidden h-11 items-center rounded-pill px-4 text-[15px] font-semibold text-muted transition-colors duration-fast hover:bg-raised hover:text-ink md:inline-flex">
+            Plans
+          </Link>
+          <Link to="/phones" className="hidden h-11 items-center rounded-pill px-4 text-[15px] font-semibold text-muted transition-colors duration-fast hover:bg-raised hover:text-ink md:inline-flex">
+            Phones
+          </Link>
           {hasAccount && (
             <Link to="/account" className="hidden h-11 items-center rounded-pill px-4 text-[15px] font-semibold text-ink transition-colors duration-fast hover:bg-raised xs:inline-flex">
               My account

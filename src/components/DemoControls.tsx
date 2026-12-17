@@ -1,9 +1,11 @@
+'use client';
+
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '../lib/router';
 import { STORAGE_KEY, useStore, type AccountStatus } from '../store/useStore';
 import { Dialog } from './Dialog';
 import { Icon, Toggle } from './ui';
-import { useSourceStatus } from '../data';
+import { getSource, useSourceStatus } from '../data';
 
 /** Developer toggles for exercising edge cases: expired quotes, outages, status. */
 export function DemoControls() {
@@ -80,6 +82,7 @@ export function DemoControls() {
               type="button"
               className="btn-secondary"
               onClick={() => {
+                void getSource().then((s) => s.signOut());
                 reset();
                 localStorage.removeItem(STORAGE_KEY);
                 setOpen(false);

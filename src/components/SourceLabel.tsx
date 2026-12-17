@@ -1,15 +1,11 @@
+'use client';
+
 import { useState } from 'react';
-import { API_URL, sourceSwitchUrl, useSourceStatus } from '../data';
+import { API_HOST, sourceSwitchUrl, useSourceStatus } from '../data';
 import { Dialog } from './Dialog';
 import { Icon } from './ui';
 
-const host = (() => {
-  try {
-    return API_URL ? new URL(API_URL).host : '';
-  } catch {
-    return '';
-  }
-})();
+const host = API_HOST;
 
 /**
  * Says where the data on screen comes from: the live Nimbus API or the offline demo.
@@ -42,13 +38,17 @@ export function SourceLabel() {
           {kind === 'api' ? (
             <>
               <p className="text-muted">
-                Sign-in codes, quotes, payments with test cards, orders and the account dashboard come from the Nimbus GraphQL API. Order status streams in over
-                server-sent events, with polling as a fallback.
+                Sign-in codes, quotes, payments with test cards, orders and the account dashboard come from the Nimbus GraphQL API, through this app&rsquo;s server.
+                Your session stays in a secure cookie the page can&rsquo;t read. Order status streams in over server-sent events, with polling as a fallback.
               </p>
               <dl className="divide-y divide-line rounded-md border border-line [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&>div]:px-4 [&>div]:py-3">
                 <div>
                   <dt className="text-muted">Service</dt>
                   <dd className="num truncate font-medium">{host}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Route</dt>
+                  <dd className="font-medium">Browser → Activate server → API</dd>
                 </div>
                 <div>
                   <dt className="text-muted">Health check</dt>
@@ -59,7 +59,7 @@ export function SourceLabel() {
                   <dd className="font-medium">Fictional, test cards only</dd>
                 </div>
               </dl>
-              <p className="text-muted">Add-ons, funds, promos, transfers and referrals still run in this browser on top of the live account.</p>
+              <p className="text-muted">Add-ons, funds, transfers and referrals still run in this browser on top of the live account.</p>
               <a href={sourceSwitchUrl('mock')} className="btn-ghost">
                 Use the offline demo instead
               </a>
@@ -74,12 +74,10 @@ export function SourceLabel() {
                     : 'This build has no live service configured, so everything runs in this browser.'}
               </p>
               <p className="text-muted">Saved progress from one mode doesn’t carry over to the other.</p>
-              {API_URL && (
-                <a href={sourceSwitchUrl('api')} className="btn-secondary">
-                  <Icon name="refresh" className="h-4 w-4" />
-                  {reason === 'unreachable' ? 'Try live data again' : 'Use live data'}
-                </a>
-              )}
+              <a href={sourceSwitchUrl('api')} className="btn-secondary">
+                <Icon name="refresh" className="h-4 w-4" />
+                {reason === 'unreachable' ? 'Try live data again' : 'Use live data'}
+              </a>
             </>
           )}
         </div>

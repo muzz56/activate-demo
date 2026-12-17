@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useRef, type ReactNode } from 'react';
 
 /** Page heading that takes focus on mount so route changes are announced. */

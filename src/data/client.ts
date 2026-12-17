@@ -1,37 +1,13 @@
 import type { TypedDocumentString } from './gql/graphql';
 
 /**
- * A small typed GraphQL client for the Nimbus API.
- *
- * It follows the reference Apollo setup in nimbus-api (packages/client/src/apollo.ts):
- * a Bearer access token on every request, one single-flight refresh on UNAUTHENTICATED,
- * and subscriptions over GraphQL-over-SSE. Activate keeps its state in Zustand, so it
- * doesn't need Apollo's cache; plain fetch keeps the bundle small.
+ * The browser's GraphQL client. It never talks to the Nimbus API directly and never sees a
+ * token: each call goes to this app's own route handler (/api/nimbus/<operation>) by
+ * operation name, and the server adds the session from httpOnly cookies. Activate keeps its
+ * state in Zustand, so it doesn't need Apollo's cache.
  */
 
-export interface Tokens {
-  accessToken: string;
-  refreshToken: string;
-}
-
-const TOKENS_KEY = 'nimbus.tokens';
-
-export const tokenStore = {
-  get(): Tokens | null {
-    try {
-      const raw = localStorage.getItem(TOKENS_KEY);
-      return raw ? (JSON.parse(raw) as Tokens) : null;
-    } catch {
-      return null;
-    }
-  },
-  set(t: Tokens) {
-    localStorage.setItem(TOKENS_KEY, JSON.stringify(t));
-  },
-  clear() {
-    localStorage.removeItem(TOKENS_KEY);
-  },
-};
+const opName = (doc: { toString(): string }) => doc.toString().match(/^\s*(?:query|mutation|subscription)\s+(\w+)/)?.[1] ?? 'unknown';
 
 /** Codes from the API's error contract, plus NETWORK for a request that never got an answer. */
 export type ApiErrorCode =
@@ -80,70 +56,33 @@ export function friendlyError(e: unknown): string {
 
 type GqlResponse<T> = { data?: T | null; errors?: { message: string; extensions?: { code?: string; retryAfterSeconds?: number; reason?: string } }[] };
 
-export function createClient(uri: string, onSignedOut: (reason: string | null) => void) {
-  let refreshing: Promise<string | null> | null = null;
-
-  /** One refresh at a time; concurrent failures wait for the same promise. */
-  const refresh = () =>
-    (refreshing ??= (async () => {
-      try {
-        const current = tokenStore.get();
-        if (!current?.refreshToken) return null;
-        const res = await fetch(uri, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            query: 'mutation RefreshSession($refreshToken: String!) { refreshSession(refreshToken: $refreshToken) { accessToken refreshToken } }',
-            variables: { refreshToken: current.refreshToken },
-          }),
-        });
-        const json = (await res.json()) as GqlResponse<{ refreshSession?: Tokens }>;
-        const next = json.data?.refreshSession;
-        if (!next) {
-          // DEMO_SESSION_EXPIRED: the demo sandbox ended, so a sign-in gets a fresh copy.
-          tokenStore.clear();
-          onSignedOut(json.errors?.[0]?.extensions?.reason ?? null);
-          return null;
-        }
-        tokenStore.set(next);
-        return next.accessToken;
-      } catch {
-        tokenStore.clear();
-        onSignedOut(null);
-        return null;
-      } finally {
-        refreshing = null;
-      }
-    })());
-
-  const headers = (token?: string | null): Record<string, string> => {
-    const t = token ?? tokenStore.get()?.accessToken;
-    return { 'content-type': 'application/json', ...(t ? { authorization: `Bearer ${t}` } : {}) };
-  };
-
-  async function post<T>(query: string, variables: unknown, token?: string | null): Promise<GqlResponse<T>> {
+export function createClient(onSignedOut: (reason: string | null) => void) {
+  async function post<T>(name: string, variables: unknown, accept?: string): Promise<{ res: Response; json?: GqlResponse<T> }> {
     let res: Response;
     try {
-      res = await fetch(uri, { method: 'POST', headers: headers(token), body: JSON.stringify({ query, variables }) });
+      res = await fetch(`/api/nimbus/${name}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...(accept ? { accept } : {}) },
+        body: JSON.stringify(variables ?? {}),
+        credentials: 'same-origin',
+      });
     } catch {
       throw new ApiError('NETWORK', 'Network request failed');
     }
-    if (res.status === 429) throw new ApiError('RATE_LIMITED', 'Too many requests', Number(res.headers.get('retry-after')) || undefined);
-    try {
-      return (await res.json()) as GqlResponse<T>;
-    } catch {
-      throw new ApiError(res.status >= 500 ? 'INTERNAL_SERVER_ERROR' : 'NETWORK', `Unexpected response (${res.status})`);
-    }
+    return { res };
   }
 
   async function request<TResult, TVariables>(doc: TypedDocumentString<TResult, TVariables>, variables?: TVariables): Promise<TResult> {
-    const query = doc.toString();
-    let json = await post<TResult>(query, variables ?? {});
-    if (json.errors?.some((e) => e.extensions?.code === 'UNAUTHENTICATED') && tokenStore.get()) {
-      const token = await refresh();
-      if (token) json = await post<TResult>(query, variables ?? {}, token);
+    const { res } = await post<TResult>(opName(doc), variables);
+    if (res.status === 429) throw new ApiError('RATE_LIMITED', 'Too many requests', Number(res.headers.get('retry-after')) || undefined);
+    let json: GqlResponse<TResult>;
+    try {
+      json = (await res.json()) as GqlResponse<TResult>;
+    } catch {
+      throw new ApiError(res.status >= 500 ? 'INTERNAL_SERVER_ERROR' : 'NETWORK', `Unexpected response (${res.status})`);
     }
     const err = json.errors?.[0];
+    if (err?.extensions?.code === 'UNAUTHENTICATED' && res.status === 401) onSignedOut(err.extensions.reason ?? null);
     if (err) throw new ApiError(err.extensions?.code ?? 'INTERNAL_SERVER_ERROR', err.message, err.extensions?.retryAfterSeconds);
     if (!json.data) throw new ApiError('INTERNAL_SERVER_ERROR', 'Empty response');
     return json.data;
@@ -151,8 +90,8 @@ export function createClient(uri: string, onSignedOut: (reason: string | null) =
 
   /**
    * GraphQL over SSE (distinct connections mode). Calls onNext for each event and onComplete
-   * when the server ends the stream, which it does at a terminal state or after about
-   * 50 seconds. Rejects onError when the stream can't be opened or breaks.
+   * when the server ends the stream, at a terminal state or after about 50 seconds (this
+   * app's route handler proxies the API's stream). Rejects onError when the stream can't be opened or breaks.
    */
   function subscribe<TResult, TVariables>(
     doc: TypedDocumentString<TResult, TVariables>,
@@ -161,11 +100,12 @@ export function createClient(uri: string, onSignedOut: (reason: string | null) =
   ): () => void {
     const ctrl = new AbortController();
     (async () => {
-      const res = await fetch(uri, {
+      const res = await fetch(`/api/nimbus/${opName(doc)}`, {
         method: 'POST',
-        headers: { ...headers(), accept: 'text/event-stream' },
-        body: JSON.stringify({ query: doc.toString(), variables }),
+        headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
+        body: JSON.stringify(variables ?? {}),
         signal: ctrl.signal,
+        credentials: 'same-origin',
       });
       if (!res.ok || !res.body || !res.headers.get('content-type')?.includes('text/event-stream')) throw new ApiError('NETWORK', `Stream refused (${res.status})`);
       const reader = res.body.getReader();

@@ -5,7 +5,7 @@ const v = (name) => `color-mix(in srgb, var(--nb-${name}) calc(<alpha-value> * 1
 
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {

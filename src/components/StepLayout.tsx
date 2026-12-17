@@ -1,5 +1,7 @@
+'use client';
+
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../lib/router';
 import { canVisit, stepDone, useStore, visibleSteps, type StepId } from '../store/useStore';
 import { Stepper } from './Stepper';
 import { PageTitle } from './PageTitle';

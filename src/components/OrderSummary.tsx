@@ -1,3 +1,5 @@
+'use client';
+
 import { useStore } from '../store/useStore';
 import { quote } from '../lib/pricing';
 import { money } from '../lib/format';
