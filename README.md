@@ -162,6 +162,7 @@ No API keys and no paid services. The defaults in `.env` are public URLs; the of
 - Choice cards are native radio groups, disabled options explain why, and focus rings are always visible.
 - Native `<dialog>` for modals, live regions for async results, and focus moved to the page heading on navigation.
 - Checked with axe in automated runs. Respects `prefers-reduced-motion`. Responsive from 360px phones to desktop.
+- Lighthouse on the live site (mobile, Dec 2026): home 89 performance, 100 accessibility, 100 best practices, 100 SEO; `/plans` 95, 100, 100, 100.
 
 ## Run locally
 
