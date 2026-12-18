@@ -1,0 +1,23 @@
+/* Activate's component language: "editorial commerce".
+   The Nimbus brand (logo, palette, type families) comes from tokens.css and is shared with the
+   other Nimbus projects. This file decides how Activate uses it: small radii instead of pills,
+   hairline rules instead of shadows, big display type for plans and prices, and quick, decisive
+   motion (150-250 ms, ease-out) that only ever moves transform and opacity. */
+
+:root {
+  --ac-radius-xs: 2px;
+  --ac-radius-sm: 3px;
+  --ac-radius-md: 4px;
+  --ac-radius-lg: 6px;
+  --ac-radius-xl: 8px;
+  /* Buttons, chips, segmented controls: square-ish, never pills. */
+  --ac-radius-control: 4px;
+
+  --ac-dur-fast: 150ms;
+  --ac-dur: 200ms;
+  --ac-dur-slow: 250ms;
+  --ac-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Field geometry for floating labels. */
+  --ac-field-h: 56px;
+}

@@ -148,15 +148,17 @@ export function TransferPage() {
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <Field id="tr-number" label={kind === 'mobile' ? 'Mobile number' : 'Landline number'} type="tel" inputMode="tel" placeholder="(206) 555-0100" value={form.number} error={errors.number} onChange={(e) => set('number', formatPhone(digitsOnly(e.target.value)))} />
             <div>
-              <label htmlFor="tr-provider" className="label">
-                Previous provider
-              </label>
-              <select id="tr-provider" className="input" value={form.provider} aria-invalid={errors.provider ? true : undefined} aria-describedby={errors.provider ? 'tr-provider-error' : undefined} onChange={(e) => set('provider', e.target.value)}>
-                <option value="">Choose one</option>
-                {providers.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
+              <div className="field">
+                <select id="tr-provider" className="input" value={form.provider} aria-invalid={errors.provider ? true : undefined} aria-describedby={errors.provider ? 'tr-provider-error' : undefined} onChange={(e) => set('provider', e.target.value)}>
+                  <option value="">Choose one</option>
+                  {providers.map((p) => (
+                    <option key={p}>{p}</option>
+                  ))}
+                </select>
+                <label htmlFor="tr-provider" className="field-label">
+                  Previous provider
+                </label>
+              </div>
               {errors.provider && (
                 <p id="tr-provider-error" className="error">
                   <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />

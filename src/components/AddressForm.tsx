@@ -64,9 +64,7 @@ export function AddressForm({
         <Field id={`${idPrefix}-line2`} className="sm:col-span-2" label="Apt or suite (optional)" autoComplete="address-line2" value={a.line2} onChange={(e) => set('line2', e.target.value)} />
         <Field id={`${idPrefix}-city`} className="sm:col-span-3" label="City" autoComplete="address-level2" value={a.city} error={errors.city} onChange={(e) => set('city', e.target.value)} />
         <div className="sm:col-span-1">
-          <label htmlFor={`${idPrefix}-state`} className="label">
-            State
-          </label>
+          <div className="field">
           <select
             id={`${idPrefix}-state`}
             className="input"
@@ -81,6 +79,10 @@ export function AddressForm({
               <option key={s}>{s}</option>
             ))}
           </select>
+          <label htmlFor={`${idPrefix}-state`} className="field-label">
+            State
+          </label>
+          </div>
           {errors.state && (
             <p id={`${idPrefix}-state-error`} className="error">
               <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />

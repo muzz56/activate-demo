@@ -1,4 +1,5 @@
 @import '../theme/tokens.css';
+@import '../theme/activate.css';
 
 @tailwind base;
 @tailwind components;
@@ -48,7 +49,7 @@
   :focus-visible {
     outline: none;
     box-shadow: var(--nb-focus-ring);
-    border-radius: var(--nb-radius-xs);
+    border-radius: var(--ac-radius-xs);
   }
   ::selection {
     background: var(--nb-brand);
@@ -69,19 +70,40 @@
 }
 
 @layer components {
+  /* Flat surfaces with hairline edges, like a printed page: no drop shadows. */
   .panel {
-    @apply rounded-lg border border-line bg-surface shadow-1;
-  }
-  [data-theme='light'] .panel {
-    border-color: transparent;
+    @apply rounded-lg border border-line bg-surface;
   }
 
-  /* Buttons. One primary per screen. */
+  /* Buttons: small radius, no pills or glows. An arrow slides forward on hover and press.
+     One primary per screen. */
   .btn {
-    @apply inline-flex min-h-[44px] select-none items-center justify-center gap-2 whitespace-nowrap rounded-pill px-5 text-[15px] font-semibold leading-none transition-[background-color,border-color,color,transform] duration-fast ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex min-h-[44px] select-none items-center justify-center gap-2 whitespace-nowrap rounded-pill px-5 text-[15px] font-semibold leading-none tracking-[-0.005em] transition-[background-color,border-color,color] duration-fast ease-out disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn min-h-[52px] bg-brand px-6 text-[16px] text-on-brand hover:bg-brand-hover active:bg-brand-pressed;
+    @apply btn min-h-[52px] bg-brand px-5 text-[16px] text-on-brand hover:bg-brand-hover active:bg-brand-pressed;
+  }
+  /* A forward action reads like a magazine "continue" line: words left, arrow right. */
+  .btn-primary:has(> .lucide-arrow-right:last-child) {
+    @apply justify-between gap-6;
+  }
+  .btn .lucide-arrow-right,
+  .btn-quiet .lucide-arrow-right,
+  .btn .lucide-arrow-left,
+  .btn-quiet .lucide-arrow-left,
+  .back-link .lucide-arrow-left {
+    transition: transform var(--ac-dur) var(--ac-ease);
+  }
+  .btn:hover .lucide-arrow-right,
+  .btn:active .lucide-arrow-right,
+  .btn-quiet:hover .lucide-arrow-right,
+  .btn-quiet:active .lucide-arrow-right {
+    transform: translateX(4px);
+  }
+  .btn:hover .lucide-arrow-left,
+  .btn-quiet:hover .lucide-arrow-left,
+  .back-link:hover .lucide-arrow-left {
+    transform: translateX(-4px);
   }
   .btn-secondary {
     @apply btn bg-raised text-ink hover:bg-line;
@@ -99,18 +121,49 @@
     @apply relative min-h-[40px] px-4 text-sm after:absolute after:inset-x-0 after:content-[''] after:-inset-y-0.5;
   }
 
+  /* Large boxed fields. Focus draws a Flare underline inside the box. */
   .input {
-    @apply block min-h-[48px] w-full rounded-sm border border-line-strong bg-raised px-3.5 text-base text-ink transition-[border-color,box-shadow] duration-fast ease-out placeholder:text-subtle hover:border-subtle focus:border-selected focus:outline-none focus:ring-0;
+    @apply block min-h-[52px] w-full rounded-md border border-line-strong bg-surface px-3.5 text-base text-ink transition-[border-color,box-shadow] duration-fast ease-out placeholder:text-subtle hover:border-subtle focus:border-ink focus:outline-none focus:ring-0;
   }
-  [data-theme='light'] .input {
-    @apply bg-surface;
+  .input:focus-visible,
+  .input:focus {
+    box-shadow: inset 0 -2px 0 var(--nb-brand);
+    border-radius: var(--ac-radius-md);
   }
-  .input:focus-visible {
-    box-shadow: 0 0 0 1px var(--nb-selected);
-    border-radius: var(--nb-radius-sm);
+
+  /* Floating label: the label sits inside the box and moves up when the field has focus or a value. */
+  .field {
+    @apply relative;
+  }
+  .field > .input {
+    @apply pb-1.5 pt-[22px];
+    min-height: var(--ac-field-h);
+  }
+  .field > .input::placeholder {
+    color: transparent;
+  }
+  .field > .input:focus::placeholder {
+    color: var(--nb-subtle);
+  }
+  .field-label {
+    @apply pointer-events-none absolute left-3.5 top-0 flex max-w-[calc(100%-1.75rem)] origin-[0_50%] items-center truncate text-base text-muted;
+    height: var(--ac-field-h);
+    transition: transform var(--ac-dur) var(--ac-ease);
+  }
+  .field > .input:focus ~ .field-label,
+  .field > .input:not(:placeholder-shown) ~ .field-label,
+  .field > select.input ~ .field-label,
+  .field > .input:autofill ~ .field-label {
+    transform: translateY(-11px) scale(0.78);
+  }
+  .field > .input:focus ~ .field-label {
+    @apply text-ink;
+  }
+  .field > .input[aria-invalid='true'] ~ .field-label {
+    @apply text-danger;
   }
   select.input {
-    @apply appearance-none pr-10;
+    @apply cursor-pointer appearance-none pr-10;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239A908B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 12px center;
     background-repeat: no-repeat;
@@ -118,6 +171,7 @@
   }
   .input[aria-invalid='true'] {
     @apply border-danger;
+    box-shadow: inset 0 -2px 0 var(--nb-danger);
   }
   .label {
     @apply mb-1.5 block text-sm font-semibold text-ink;
@@ -131,7 +185,7 @@
 
   /* Radio and checkbox cards. Selected = Flare edge on dark, ink edge + soft coral on light. */
   .choice {
-    @apply relative flex cursor-pointer flex-col rounded-md border border-line bg-surface p-4 text-left transition-[border-color,background-color,box-shadow] duration-base ease-out hover:border-line-strong;
+    @apply relative flex cursor-pointer flex-col rounded-md border border-line bg-surface p-4 text-left transition-[border-color,background-color,box-shadow] duration-fast ease-out hover:border-subtle;
   }
   .choice:has(input:checked),
   .choice[data-selected='true'] {
@@ -152,9 +206,25 @@
     @apply cursor-not-allowed;
   }
 
-  /* Small sentence-case label that replaces old all-caps eyebrows. */
+  /* Small sentence-case label, led by a short Flare rule like a magazine section mark. */
   .kicker {
-    @apply text-sm font-medium text-muted;
+    @apply flex items-center gap-2.5 text-sm font-medium text-muted;
+  }
+  .kicker::before {
+    content: '';
+    @apply block h-[2px] w-6 shrink-0 bg-brand;
+  }
+
+  /* Hairline-ruled list of editorial rows. */
+  .section-title {
+    @apply font-display text-[30px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[40px];
+  }
+  .rule-t {
+    @apply border-t border-line-strong;
+  }
+
+  .back-link {
+    @apply -ml-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-xs px-1 text-sm font-semibold text-muted transition-colors duration-fast hover:text-ink;
   }
 
   .badge {
@@ -248,6 +318,55 @@
   }
 }
 
+/* Price ticker: each digit is a strip of 0-9 that slides to the new figure. */
+.ticker {
+  display: inline-flex;
+  line-height: 1.1;
+}
+.ticker-col {
+  display: inline-block;
+  height: 1.1em;
+  overflow: hidden;
+}
+.ticker-strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--ac-dur-slow) var(--ac-ease);
+}
+.ticker-strip > span {
+  display: block;
+  height: 1.1em;
+}
+
+/* eSIM QR code: tiles lift away in a sweep from the top-left corner, so the code assembles. */
+.qr-tile {
+  background: #fff;
+  animation: qr-tile-out var(--ac-dur) var(--ac-ease) both;
+  animation-delay: calc(var(--d) * 32ms + 80ms);
+}
+@keyframes qr-tile-out {
+  to {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+/* Shared-element transition: the chosen plan grows into the next step. Plain cross-fade elsewhere. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--ac-dur);
+  animation-timing-function: var(--ac-ease);
+}
+::view-transition-group(plan) {
+  animation-duration: var(--ac-dur-slow);
+  animation-timing-function: var(--ac-ease);
+}
+::view-transition-old(plan),
+::view-transition-new(plan) {
+  height: 100%;
+  animation-duration: var(--ac-dur-slow);
+}
+
 @keyframes nb-fade-in {
   from {
     opacity: 0;
@@ -258,6 +377,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {

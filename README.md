@@ -29,9 +29,15 @@ Activate uses the shared **Nimbus Mobile** brand, v2.1: **Flare coral** (`#FF5A3
 Dark (warm charcoal) and light (warm white) are designed separately, not inverted. In light, selection and the secondary button switch to deep ink, and cards sit on a soft shadow instead of a hairline. Both themes pass WCAG AA, and axe reports no violations on 20 screens in each, at 375px and 1440px. The site opens dark; pick light with the sun or moon button and it remembers your choice.
 
 - **Tokens in one place:** [`src/theme/tokens.css`](src/theme/tokens.css) is a verbatim copy of the brand kit's tokens. It holds every colour, type size, radius and duration, and Tailwind only maps names onto those variables. Re-theming the app means swapping that one file.
+- **Activate's own component language, "editorial commerce":** the brand kit sets the logo and palette; [`src/theme/activate.css`](src/theme/activate.css) sets how this app's components look and move. My Account and the Nimbus app share the brand but have their own component languages. Activate's is a magazine-like buying flow:
+  - **Type:** big display figures for plan names, data allowances and prices, with tight editorial layouts and plenty of whitespace.
+  - **Plans:** a full-bleed comparison with hairline columns. The chosen plan grows into the plan chip on the next step through the View Transitions API, with a plain navigation as the fallback.
+  - **Progress rail:** numbered steps. Finished steps collapse into summary chips ("Breeze · $35/mo", "eSIM") that you can click to change.
+  - **Controls:** buttons with small square corners (2 to 8px, no pills or glows) and an arrow that slides on hover or press. Fields are large boxes with floating labels, an underline in Flare on focus, and inline validation.
+  - **Motion:** 150 to 250ms ease-out, transform and opacity only. Two signature moments: the "Due today" price rolls digit by digit when the plan changes, and the eSIM QR code assembles tile by tile. Both are off under reduced motion.
 - **Type:** Schibsted Grotesk for headings and amounts, Instrument Sans for text. Both are self-hosted and preloaded through `next/font`, with metric-matched fallbacks so text doesn't shift as they load. Every figure uses tabular numerals, and money shows a smaller currency sign with muted cents.
 - **Logo and icons:** the Nimbus "signal cloud" mark in Flare on both themes, plus a favicon, touch icon and social image built from it. The brand kit's SVGs are in [`public/brand/`](public/brand/). Icons are Lucide at a 1.75 stroke, one family throughout.
-- **One primary action per screen:** a 52px Flare pill with ink text. Secondary actions are neutral and tertiary actions are text links.
+- **One primary action per screen:** a 52px Flare button with ink text. Secondary actions are neutral and tertiary actions are text links.
 - **Product drawings:** each phone is an original SVG drawn in its selected finish, with a warm charcoal lock screen and a Flare accent.
 - **States:** usage loads with skeletons shaped like the rings, every list has an empty state, and errors say what to do next. Motion is 120 to 250ms and only marks a change of state. It becomes a short fade under reduced motion.
 

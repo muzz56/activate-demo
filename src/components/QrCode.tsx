@@ -3,7 +3,10 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 
-/** Renders a QR code locally as inline SVG: no network call. */
+const GRID = 6;
+const TILES = Array.from({ length: GRID * GRID }, (_, i) => ({ row: Math.floor(i / GRID), col: i % GRID }));
+
+/** Renders a QR code locally as inline SVG: no network call. White tiles lift off in a sweep, so the code assembles. */
 export function QrCode({ value, label }: { value: string; label: string }) {
   const [svg, setSvg] = useState('');
   useEffect(() => {
@@ -16,11 +19,15 @@ export function QrCode({ value, label }: { value: string; label: string }) {
     };
   }, [value]);
   return (
-    <div
-      role="img"
-      aria-label={label}
-      className="aspect-square w-full max-w-[220px] overflow-hidden rounded-md border border-line bg-white p-2 [&>svg]:h-full [&>svg]:w-full"
-      dangerouslySetInnerHTML={{ __html: svg }}
-    />
+    <div className="relative aspect-square w-full max-w-[220px] overflow-hidden rounded-md border border-line bg-white p-2">
+      <div role="img" aria-label={label} className="h-full w-full [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+      {svg && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid grid-cols-6 grid-rows-6 motion-reduce:hidden">
+          {TILES.map(({ row, col }) => (
+            <span key={`${row}-${col}`} className="qr-tile" style={{ '--d': row + col } as React.CSSProperties} />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

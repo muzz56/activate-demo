@@ -141,13 +141,13 @@ export function Landing({ plans = PLANS }: { plans?: Plan[] }) {
         <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
           <div>
             <p className="kicker">Nimbus Mobile prepaid</p>
-            <PageTitle docTitle="Get started" className="mt-3 max-w-[16ch] !text-display lg:!text-[3rem] lg:!leading-[3.25rem]">
+            <PageTitle docTitle="Get started" className="mt-5 max-w-[14ch] !text-headline">
               Prepaid plans from $25. No contract, no credit check.
             </PageTitle>
-            <p className="mt-5 max-w-[34rem] text-lg leading-7 text-muted">
+            <p className="mt-6 max-w-[34rem] text-lg leading-7 text-muted">
               Start with a free 30-day eSIM trial, or pick a plan and bring your number. Most people are set up in about five minutes.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
               {state.account ? (
                 <Link to="/account" className="btn-primary">
                   Go to my account
@@ -181,28 +181,29 @@ export function Landing({ plans = PLANS }: { plans?: Plan[] }) {
       </section>
 
       <section aria-labelledby="plans-title" className="border-y border-line bg-surface">
-        <div className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:px-6 lg:py-20">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 id="plans-title" className="text-h2">
+              <h2 id="plans-title" className="section-title">
                 Four plans, one price each month
               </h2>
-              <p className="mt-1 text-muted">Taxes extra. Every plan includes unlimited talk and text across the US.</p>
+              <p className="mt-3 text-muted">Taxes extra. Every plan includes unlimited talk and text across the US.</p>
             </div>
             <Link to="/plans" className="btn-quiet">
               Compare plans
               <Icon name="arrowRight" className="h-4 w-4" />
             </Link>
           </div>
-          <ul className="mt-8 grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-10 grid gap-px border-y border-line-strong bg-line sm:grid-cols-2 lg:grid-cols-4">
             {PAID.map((p) => (
-              <li key={p.id} className="flex flex-col bg-surface p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-h3">{p.name}</h3>
-                  {p.popular && <span className="badge bg-brand font-semibold text-on-brand">Most picked</span>}
+              <li key={p.id} className="relative flex flex-col bg-surface py-6 sm:px-5">
+                {p.popular && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-brand" />}
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="font-display text-[22px] font-bold tracking-[-0.025em]">{p.name}</h3>
+                  {p.popular && <span className="text-sm font-semibold text-brand-text">Most picked</span>}
                 </div>
-                <p className="num mt-4 font-display text-[28px] font-bold leading-8 tracking-[-0.02em]">{fmtAllowance(p.dataGb, 'GB')}</p>
-                <p className="text-sm text-muted">
+                <p className="num mt-6 font-display text-[44px] font-bold leading-[1] tracking-[-0.045em]">{fmtAllowance(p.dataGb, 'GB')}</p>
+                <p className="mt-2 text-sm text-muted">
                   {p.network} · {p.speed.replace('Up to ', 'up to ')}
                 </p>
                 <div className="mt-5 flex items-end justify-between border-t border-line pt-4">
@@ -215,14 +216,14 @@ export function Landing({ plans = PLANS }: { plans?: Plan[] }) {
       </section>
 
       <section aria-labelledby="how-title" className="mx-auto max-w-6xl px-5 py-16 sm:px-6">
-        <h2 id="how-title" className="text-h2">
+        <h2 id="how-title" className="section-title">
           How switching works
         </h2>
-        <ol className="mt-8 grid gap-8 md:grid-cols-3 md:gap-6">
+        <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-6">
           {STEPS.map((s, i) => (
             <li key={s.title} className="border-t border-line-strong pt-5">
-              <p className="num text-sm font-semibold text-subtle">Step {i + 1}</p>
-              <h3 className="mt-1 text-h3">{s.title}</h3>
+              <p aria-hidden="true" className="num font-display text-[40px] font-bold leading-none tracking-[-0.04em] text-subtle">{String(i + 1).padStart(2, '0')}</p>
+              <h3 className="mt-4 text-h3">{s.title}</h3>
               <p className="mt-1 max-w-[34ch] text-muted">{s.body}</p>
             </li>
           ))}
@@ -232,7 +233,7 @@ export function Landing({ plans = PLANS }: { plans?: Plan[] }) {
       <section aria-labelledby="demo-title" className="mx-auto max-w-6xl px-5 pb-16 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           <div>
-            <h2 id="demo-title" className="text-h2">
+            <h2 id="demo-title" className="section-title">
               What you can try here
             </h2>
             <p className="mt-2 max-w-[34rem] text-muted">

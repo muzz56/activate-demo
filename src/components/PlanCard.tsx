@@ -76,20 +76,3 @@ export function PlanCard({ plan, checked, onSelect, name, current, disabled }: {
     </label>
   );
 }
-
-/** Marketing plan card with its own call to action. */
-export function PlanOffer({ plan, action, highlight }: { plan: Plan; action: ReactNode; highlight?: boolean }) {
-  return (
-    <article
-      className={`flex h-full flex-col rounded-lg border bg-surface p-5 shadow-1 transition-[border-color] duration-base ${
-        highlight ? 'border-transparent ring-2 ring-brand' : 'border-line'
-      }`}
-      aria-label={`${plan.name} plan`}
-    >
-      <div className="flex-1">
-        <PlanBody plan={plan} badge={badgeFor(plan)} />
-      </div>
-      <div className="mt-6">{action}</div>
-    </article>
-  );
-}

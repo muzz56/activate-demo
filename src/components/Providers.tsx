@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { initialFlow, useStore } from '../store/useStore';
 import { getSource, onSignedOut } from '../data';
+import { TransitionSettler } from '../lib/router';
 
 /**
  * App-wide client wiring: loads the saved state after hydration, picks the data source once
@@ -38,7 +39,7 @@ export function Providers() {
     });
   }, []);
 
-  return null;
+  return <TransitionSettler />;
 }
 
 export function SkipLink() {

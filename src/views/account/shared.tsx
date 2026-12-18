@@ -118,7 +118,7 @@ export function SectionHeader({ title, intro, action }: { title: string; intro?:
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <PageTitle docTitle={title}>{title}</PageTitle>
+        <PageTitle docTitle={title} className="sm:!text-[36px]">{title}</PageTitle>
         {intro && <p className="mt-1 max-w-[34rem] text-muted">{intro}</p>}
       </div>
       {action}

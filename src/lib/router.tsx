@@ -19,18 +19,68 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link({ to,
   return <NextLink ref={ref} href={to} replace={replace} prefetch={prefetch} {...rest} />;
 });
 
+/** The view transition waiting for its new route to draw the shared element. */
+let settling: { path: string; done: () => void } | null = null;
+
 export function useNavigate() {
   const router = useRouter();
-  return (to: string | number, opts?: { replace?: boolean; state?: unknown }) => {
+  return (to: string | number, opts?: { replace?: boolean; state?: unknown; morphFrom?: HTMLElement | null }) => {
     if (typeof to === 'number') return router.back();
     try {
       if (opts?.state !== undefined) sessionStorage.setItem(STATE_KEY, JSON.stringify({ to, state: opts.state }));
     } catch {
       /* private mode: state is a nicety */
     }
-    if (opts?.replace) router.replace(to);
-    else router.push(to);
+    const go = () => (opts?.replace ? router.replace(to) : router.push(to));
+    const from = opts?.morphFrom;
+    // Shared-element transition: `from` grows into the element named "plan" on the next route.
+    // Browsers without the View Transitions API, and reduced motion, get a plain navigation.
+    if (!from || typeof document.startViewTransition !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
+    from.style.viewTransitionName = 'plan';
+    document.startViewTransition(
+      () =>
+        new Promise<void>((resolve) => {
+          const finish = () => {
+            window.clearTimeout(timer);
+            settling = null;
+            resolve();
+          };
+          const timer = window.setTimeout(finish, 1200);
+          settling = { path: to.split('?')[0], done: finish };
+          go();
+        }),
+    );
   };
+}
+
+/** Mounted once: ends a running view transition as soon as the new route has drawn its shared element. */
+export function TransitionSettler() {
+  const pathname = usePathname();
+  useEffect(() => {
+    const s = settling;
+    if (!s || s.path !== pathname) return;
+    // Rendering (and so requestAnimationFrame) is paused while a view transition waits on its update,
+    // so watch the DOM for the named element instead, with a short timer as the backstop.
+    const ready = () => !!document.querySelector('[style*="view-transition-name"]');
+    if (ready()) return s.done();
+    const mo = new MutationObserver(() => {
+      if (ready()) {
+        mo.disconnect();
+        clearTimeout(timer);
+        s.done();
+      }
+    });
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+    const timer = setTimeout(() => {
+      mo.disconnect();
+      s.done();
+    }, 400);
+    return () => {
+      mo.disconnect();
+      clearTimeout(timer);
+    };
+  }, [pathname]);
+  return null;
 }
 
 export function useLocation() {

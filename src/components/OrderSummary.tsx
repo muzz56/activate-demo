@@ -1,13 +1,21 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useStore } from '../store/useStore';
 import { quote } from '../lib/pricing';
 import { money } from '../lib/format';
 import { Amount, Icon } from './ui';
 
+// The last "Due today" a visitor saw, so a plan change rolls the figure from there on the next step.
+let lastTotal: number | undefined;
+
 export function OrderSummary() {
   const flow = useStore((s) => s.flow);
   const q = quote(flow);
+  const [tickFrom] = useState(() => lastTotal ?? q.total);
+  useEffect(() => {
+    lastTotal = q.total;
+  }, [q.total]);
   const phoneLine = flow.device.mode === 'byod' && flow.device.imeiResult?.compatible ? `Your ${flow.device.imeiResult.model}` : null;
 
   return (
@@ -55,7 +63,7 @@ export function OrderSummary() {
             <div className="flex items-end justify-between pt-1">
               <dt className="pb-1 font-semibold">Due today</dt>
               <dd>
-                <Amount value={q.total} size="md" />
+                <Amount value={q.total} size="md" tickFrom={tickFrom} />
               </dd>
             </div>
             {q.monthly > 0 && (

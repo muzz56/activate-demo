@@ -159,7 +159,7 @@ function CodeBox({ id, title, hint, button, onSubmit }: { id: string; title: str
       </h2>
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start">
         <Field id={`${id}-code`} label={`${title} code`} className="flex-1" autoComplete="off" value={code} error={error} hint={hint} onChange={(e) => { setCode(e.target.value.toUpperCase()); setError(null); }} />
-        <button type="submit" className="btn-secondary sm:mt-[26px]" disabled={busy}>
+        <button type="submit" className="btn-secondary sm:min-h-[56px]" disabled={busy}>
           {busy && <Spinner />}
           {button}
         </button>

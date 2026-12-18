@@ -66,14 +66,14 @@ export function Header() {
           <Logo />
         </Link>
         <nav aria-label="Main" className="flex items-center gap-1">
-          <Link to="/plans" className="hidden h-11 items-center rounded-pill px-4 text-[15px] font-semibold text-muted transition-colors duration-fast hover:bg-raised hover:text-ink md:inline-flex">
+          <Link to="/plans" className="hidden h-11 items-center rounded-xs px-4 text-[15px] font-semibold text-muted transition-colors duration-fast hover:text-ink md:inline-flex relative after:absolute after:inset-x-4 after:bottom-2 after:h-0.5 after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-fast after:ease-out after:content-[''] hover:after:scale-x-100">
             Plans
           </Link>
-          <Link to="/phones" className="hidden h-11 items-center rounded-pill px-4 text-[15px] font-semibold text-muted transition-colors duration-fast hover:bg-raised hover:text-ink md:inline-flex">
+          <Link to="/phones" className="hidden h-11 items-center rounded-xs px-4 text-[15px] font-semibold text-muted transition-colors duration-fast hover:text-ink md:inline-flex relative after:absolute after:inset-x-4 after:bottom-2 after:h-0.5 after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-fast after:ease-out after:content-[''] hover:after:scale-x-100">
             Phones
           </Link>
           {hasAccount && (
-            <Link to="/account" className="hidden h-11 items-center rounded-pill px-4 text-[15px] font-semibold text-ink transition-colors duration-fast hover:bg-raised xs:inline-flex">
+            <Link to="/account" className="hidden h-11 items-center rounded-xs px-4 text-[15px] font-semibold text-ink transition-colors duration-fast xs:inline-flex relative after:absolute after:inset-x-4 after:bottom-2 after:h-0.5 after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-fast after:ease-out after:content-[''] hover:after:scale-x-100">
               My account
             </Link>
           )}

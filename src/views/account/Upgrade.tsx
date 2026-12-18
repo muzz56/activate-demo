@@ -59,10 +59,10 @@ export function upgradeQuote(d: ReturnType<typeof useStore.getState>['upgrade'],
 function UpgradeStepper({ current }: { current: string }) {
   const d = useStore((s) => s.upgrade);
   const steps = [
-    { id: 'phone', label: 'Phone', title: 'Choose a phone', done: !!d.deviceId, to: d.deviceId ? `/account/upgrade/phones/${d.deviceId}` : '/account/upgrade/phones' },
-    { id: 'trade', label: 'Trade-in', title: 'Trade-in', done: d.tradeInDone, to: '/account/upgrade/trade-in' },
-    { id: 'pay', label: 'Pay', title: 'How to pay', done: d.payDone, to: '/account/upgrade/pay' },
-    { id: 'plan', label: 'Plan', title: 'Plan and protection', done: d.planDone, to: '/account/upgrade/plan' },
+    { id: 'phone', label: 'Phone', title: 'Choose a phone', done: !!d.deviceId, to: d.deviceId ? `/account/upgrade/phones/${d.deviceId}` : '/account/upgrade/phones', summary: deviceById(d.deviceId)?.name },
+    { id: 'trade', label: 'Trade-in', title: 'Trade-in', done: d.tradeInDone, to: '/account/upgrade/trade-in', summary: d.tradeIn ? `${money(d.tradeIn.credit)} credit` : 'No trade-in' },
+    { id: 'pay', label: 'Pay', title: 'How to pay', done: d.payDone, to: '/account/upgrade/pay', summary: d.financing ? `0% over ${FINANCE_MONTHS} months` : 'Pay in full' },
+    { id: 'plan', label: 'Plan', title: 'Plan and protection', done: d.planDone, to: '/account/upgrade/plan', summary: planById(d.planId)?.name ?? 'Keep my plan' },
     { id: 'review', label: 'Review', title: 'Review and checkout', done: false, to: '/account/upgrade/review' },
   ];
   const items = steps.map((s, i) => ({ ...s, reachable: steps.slice(0, i).every((p) => p.done) }));

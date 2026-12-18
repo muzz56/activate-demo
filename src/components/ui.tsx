@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, type ReactNode, type InputHTMLAttributes, forwardRef } from 'react';
+import { useEffect, useId, useState, type ReactNode, type InputHTMLAttributes, forwardRef } from 'react';
 import * as L from 'lucide-react';
 
 export function Spinner({ className = '' }: { className?: string }) {
@@ -61,6 +61,7 @@ const ICONS = {
   receipt: L.ReceiptText,
   clock: L.Clock3,
   trash: L.Trash2,
+  pencil: L.PenLine,
 } as const;
 
 export type IconName = keyof typeof ICONS;
@@ -76,42 +77,72 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: ReactNode;
   error?: string | null;
   trailing?: ReactNode;
+  /** Inline validation: once the visitor leaves the field, a valid value earns a tick and an invalid one a message. Email fields check themselves. */
+  validate?: (value: string) => boolean;
+  /** What to say when `validate` fails. Email fields have their own. */
+  invalidMessage?: string;
 }
 
-/** Labelled input with hint and error wired up for assistive tech. */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** Large boxed field with a floating label, hint and error wired up for assistive tech. */
 export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
-  { label, hint, error, trailing, id, className = '', ...rest },
+  { label, hint, error, trailing, validate, invalidMessage, id, className = '', onBlur, onChange, ...rest },
   ref,
 ) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const hintId = hint ? `${inputId}-hint` : undefined;
-  const errorId = error ? `${inputId}-error` : undefined;
+  const check = validate ?? (rest.type === 'email' ? (v: string) => EMAIL.test(v.trim()) : null);
+  const [touched, setTouched] = useState(false);
+  // Judged on blur, then live as the visitor fixes it: 'valid', 'invalid' or null for empty.
+  const [verdict, setVerdict] = useState<'valid' | 'invalid' | null>(null);
+  const judge = (v: string) => setVerdict(!check || v.trim() === '' ? null : check(v) ? 'valid' : 'invalid');
+  const localError = touched && verdict === 'invalid' && !error ? (invalidMessage ?? (rest.type === 'email' ? 'Enter a full email address, like name@example.com.' : null)) : null;
+  const shownError = error ?? localError;
+  const errorId = shownError ? `${inputId}-error` : undefined;
+  const showTick = touched && verdict === 'valid' && !error && !trailing;
   return (
     <div className={className}>
-      <label htmlFor={inputId} className="label">
-        {label}
-      </label>
-      <div className="relative">
+      <div className="field">
         <input
           ref={ref}
           id={inputId}
-          aria-invalid={error ? true : undefined}
+          placeholder=" "
+          aria-invalid={shownError ? true : undefined}
           aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
-          className={`input ${trailing ? 'pr-14' : ''}`}
+          className={`input ${trailing || check ? 'pr-12' : ''}`}
+          onBlur={(e) => {
+            setTouched(true);
+            judge(e.currentTarget.value);
+            onBlur?.(e);
+          }}
+          onChange={(e) => {
+            if (touched) judge(e.currentTarget.value);
+            onChange?.(e);
+          }}
           {...rest}
         />
+        <label htmlFor={inputId} className="field-label">
+          {label}
+        </label>
         {trailing && <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">{trailing}</div>}
+        {showTick && (
+          <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-success motion-safe:animate-fade">
+            <Icon name="check" className="h-5 w-5" />
+            <span className="sr-only">Looks good</span>
+          </span>
+        )}
       </div>
+      {shownError && (
+        <p id={errorId} className="error">
+          <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{shownError}</span>
+        </p>
+      )}
       {hint && (
         <p id={hintId} className="hint">
           {hint}
-        </p>
-      )}
-      {error && (
-        <p id={errorId} className="error">
-          <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
         </p>
       )}
     </div>
@@ -227,21 +258,57 @@ export function LiveRegion({ message }: { message: string }) {
 }
 
 /** Money, styled per the brand: smaller top-aligned currency sign, muted cents, tabular figures. */
+const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
+/** Digits as strips of 0-9 that slide (transform only) to the figure. Keyed from the right, so units stay units. */
+function Ticker({ text }: { text: string }) {
+  const chars = text.split('');
+  return (
+    <span className="ticker">
+      {chars.map((c, i) => {
+        const key = chars.length - i;
+        if (!/\d/.test(c)) return <span key={`s${key}`}>{c}</span>;
+        return (
+          <span key={key} className="ticker-col">
+            <span className="ticker-strip" style={{ transform: `translateY(-${Number(c) * 10}%)` }}>
+              {DIGITS.map((d) => (
+                <span key={d}>{d}</span>
+              ))}
+            </span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
 export function Amount({
   value,
   per,
   size = 'md',
   className = '',
   hideZeroCents = false,
+  tickFrom,
 }: {
   value: number;
   per?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
   hideZeroCents?: boolean;
+  /** Roll the digits from this figure to `value` (and on every later change). */
+  tickFrom?: number;
 }) {
+  const ticking = tickFrom !== undefined;
+  const [shownValue, setShownValue] = useState(tickFrom ?? value);
+  useEffect(() => {
+    if (!ticking) return;
+    // One frame on the old figure, so the strips have somewhere to roll from.
+    const id = requestAnimationFrame(() => setShownValue(value));
+    return () => cancelAnimationFrame(id);
+  }, [ticking, value]);
   const neg = value < 0;
   const [whole, cents] = Math.abs(value).toFixed(2).split('.');
+  const [shownWhole, shownCents] = Math.abs(ticking ? shownValue : value).toFixed(2).split('.');
   const wholeFmt = Number(whole).toLocaleString('en-US');
   const showCents = !(hideZeroCents && cents === '00');
   const sizes = {
@@ -257,11 +324,11 @@ export function Amount({
       <span aria-hidden="true" className="inline-flex items-start">
         {neg && <span className={sizes.fig}>−</span>}
         <span className={`${sizes.sign} mr-[1px] leading-none`}>$</span>
-        <span className={sizes.fig}>{wholeFmt}</span>
+        <span className={sizes.fig}>{ticking ? <Ticker text={Number(shownWhole).toLocaleString('en-US')} /> : wholeFmt}</span>
         {showCents && (
           <span className={`${sizes.cents} mt-[2px] leading-none text-subtle`}>
             <span className="-mx-[0.14em]">.</span>
-            {cents}
+            {ticking ? <Ticker text={shownCents} /> : cents}
           </span>
         )}
         {per && <span className="ml-1 self-end pb-[3px] font-sans text-sm font-medium tracking-normal text-muted">{per}</span>}

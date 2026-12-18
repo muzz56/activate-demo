@@ -122,7 +122,7 @@ export function PaymentStep() {
                     setCodeError(null);
                   }}
                 />
-                <button type="submit" className="btn-secondary sm:mt-[26px]" disabled={applying || !code.trim()}>
+                <button type="submit" className="btn-secondary sm:min-h-[56px]" disabled={applying || !code.trim()}>
                   {applying && <Spinner />}
                   Apply
                 </button>

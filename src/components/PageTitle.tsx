@@ -12,7 +12,7 @@ export function PageTitle({ children, docTitle, className = '' }: { children: Re
     window.__nimbusNavigated = true;
   }, [docTitle]);
   return (
-    <h1 ref={ref} tabIndex={-1} className={`font-display text-[26px] font-bold leading-8 tracking-[-0.025em] sm:text-title ${className}`}>
+    <h1 ref={ref} tabIndex={-1} className={`font-display text-[32px] font-bold leading-[1.04] tracking-[-0.04em] sm:text-[44px] ${className}`}>
       {children}
     </h1>
   );

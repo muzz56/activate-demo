@@ -189,7 +189,7 @@ function ByodPanel() {
             if (error) setError(null);
           }}
         />
-        <button type="submit" className="btn-secondary sm:mt-[26px]" disabled={checking}>
+        <button type="submit" className="btn-secondary sm:min-h-[56px]" disabled={checking}>
           {checking && <Spinner />}
           {checking ? 'Checking…' : 'Check compatibility'}
         </button>
