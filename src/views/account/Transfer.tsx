@@ -8,7 +8,7 @@ import { StatusSteps } from '../../components/StatusSteps';
 import { LANDLINE_PROVIDERS, MOBILE_PROVIDERS } from '../../data/catalog';
 import { digitsOnly } from '../../lib/luhn';
 import { latency, randomId } from '../../lib/sim';
-import { formatPhone, shortDate } from '../../lib/format';
+import { accountDate, formatPhone, shortDate } from '../../lib/format';
 import { SectionHeader, useFlash } from './shared';
 
 const ORDER: Record<TransferKind, TransferStatus[]> = {
@@ -246,7 +246,7 @@ export function TransferPage() {
 function TransferStatusCard({ t }: { t: Transfer }) {
   const order = ORDER[t.kind];
   const idx = order.indexOf(t.status);
-  const cutover = new Date(new Date(t.createdAt).getTime() + 3 * 86400000).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  const cutover = accountDate(new Date(new Date(t.createdAt).getTime() + 3 * 86400000), { weekday: 'long', month: 'short', day: 'numeric' });
   const steps =
     t.kind === 'mobile'
       ? [

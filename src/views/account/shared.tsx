@@ -7,7 +7,7 @@ import { ADDONS, PLANS, addOnById, planById, type AddOn } from '../../data/catal
 import { CYCLE_DAYS } from '../../store/seed';
 import { round2, TAX_RATE, withTax } from '../../lib/pricing';
 import { latency, randomId } from '../../lib/sim';
-import { money, shortDate } from '../../lib/format';
+import { accountDate, money, shortDate } from '../../lib/format';
 import { brandName } from '../../lib/cards';
 import { Dialog } from '../../components/Dialog';
 import { PlanCard } from '../../components/PlanCard';
@@ -196,7 +196,7 @@ export function StatusBanner({ account, onPay, busy }: { account: Account; onPay
   const label = { active: 'Active', payment_due: 'Payment due', suspended: 'Suspended' }[account.status];
   const toneCls = { ok: 'bg-success-soft text-success', warm: 'bg-warning-soft text-warning', bad: 'bg-danger-soft text-danger' }[tone];
   const facts = [
-    { k: plan.trialDays ? 'Trial ends' : 'Renews', v: bill.renew.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), sub: `in ${bill.left} days` },
+    { k: plan.trialDays ? 'Trial ends' : 'Renews', v: accountDate(bill.renew, { month: 'short', day: 'numeric' }), sub: `in ${bill.left} days` },
     { k: 'Data', v: plan.dataGb ? `${plan.dataGb} GB` : 'Unlimited', sub: `${plan.hotspotGb ? `${plan.hotspotGb} GB hotspot` : 'No hotspot'}` },
     { k: 'Network', v: plan.network, sub: plan.speed },
   ];
