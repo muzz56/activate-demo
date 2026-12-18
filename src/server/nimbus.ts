@@ -19,6 +19,19 @@ export type GqlError = { message: string; extensions?: { code?: string; reason?:
 export type GqlResult<T> = { data?: T | null; errors?: GqlError[] };
 export type Tokens = { accessToken: string; refreshToken: string };
 
+/**
+ * Every visitor reaches the API through this server, so the API sees Vercel's few addresses.
+ * These headers pass the visitor's own address on, for the API's per-visitor rate limits. The
+ * API only trusts it when the shared secret matches its own NIMBUS_PROXY_SECRET, so nobody
+ * else can pick an address. Without the secret the API keeps limiting by connection address.
+ */
+const PROXY_SECRET = process.env.NIMBUS_PROXY_SECRET || '';
+
+export function visitorHeaders(ip: string | null | undefined): Record<string, string> {
+  if (!ip) return {};
+  return { 'x-nimbus-client-ip': ip, ...(PROXY_SECRET ? { 'x-nimbus-proxy-secret': PROXY_SECRET } : {}) };
+}
+
 export const cookieOptions = (maxAge: number) => ({
   httpOnly: true,
   secure: true,
@@ -35,8 +48,7 @@ export async function rawGql<T>(query: string, variables: unknown, token?: strin
       headers: {
         'content-type': 'application/json',
         ...(token ? { authorization: `Bearer ${token}` } : {}),
-        // The visitor's address, for the API's rate limits once it trusts this hop.
-        ...(clientIp ? { 'x-nimbus-client-ip': clientIp } : {}),
+        ...visitorHeaders(clientIp),
       },
       body: JSON.stringify({ query, variables: variables ?? {} }),
       cache: 'no-store',
@@ -53,8 +65,8 @@ export async function rawGql<T>(query: string, variables: unknown, token?: strin
 const REFRESH = 'mutation RefreshSession($refreshToken: String!) { refreshSession(refreshToken: $refreshToken) { accessToken refreshToken } }';
 
 /** Trades a refresh token for a new pair. On failure, `reason` is DEMO_SESSION_EXPIRED when the demo sandbox ended. */
-export async function refreshTokens(refreshToken: string): Promise<{ tokens: Tokens | null; reason: string | null; transient: boolean }> {
-  const r = await rawGql<{ refreshSession?: Tokens | null }>(REFRESH, { refreshToken });
+export async function refreshTokens(refreshToken: string, ip?: string | null): Promise<{ tokens: Tokens | null; reason: string | null; transient: boolean }> {
+  const r = await rawGql<{ refreshSession?: Tokens | null }>(REFRESH, { refreshToken }, null, ip);
   const tokens = r.data?.refreshSession ?? null;
   const err = r.errors?.[0];
   const transient = !tokens && (err?.extensions?.code === 'NETWORK' || err?.extensions?.code === 'RATE_LIMITED');
@@ -100,7 +112,7 @@ export async function sessionGql<T>(query: string, variables: unknown, opts: { c
 
   const renew = async () => {
     if (!refresh || !opts.canWrite) return false;
-    const r = await refreshTokens(refresh);
+    const r = await refreshTokens(refresh, ip);
     if (r.tokens) {
       await setSession(r.tokens);
       access = r.tokens.accessToken;

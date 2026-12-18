@@ -119,6 +119,7 @@ flowchart LR
 - **One data interface:** every screen talks to a `NimbusSource` ([`src/data/source.ts`](src/data/source.ts)). The live one ([`api-source.ts`](src/data/api-source.ts)) goes through the server layer; the offline one ([`mock-source.ts`](src/data/mock-source.ts)) is the original in-browser simulation.
 - **Offline mode:** `?mock` sets a cookie and the session runs on the bundled data. If the server's health check of the API ([`/api/source`](src/app/api/source/route.ts), 10 seconds for a sleeping database) fails, the same happens automatically. The label in the top strip says which one you're on and switches back.
 - **Shared contract:** the GraphQL operations and schema come from the API's `packages/client`. GraphQL Code Generator turns them into typed documents ([`src/data/gql/`](src/data/gql/)), so a schema change breaks the build instead of the page. Run `npm run codegen` after updating them.
+- **Rate limits per visitor:** the API sees only this server's address, so the server passes each visitor's address on in `x-nimbus-client-ip`, with a shared secret (`NIMBUS_PROXY_SECRET`, set in both Vercel projects) that tells the API to trust it.
 - **Demo accounts:** each sign-in as a seeded demo customer gets a private sandbox copy for an hour.
 - **Still local:** add-ons checkout, add funds, number transfers and referrals run in the browser in both modes, since the API doesn't cover them yet.
 
@@ -162,7 +163,7 @@ No API keys and no paid services. The defaults in `.env` are public URLs; the of
 - Choice cards are native radio groups, disabled options explain why, and focus rings are always visible.
 - Native `<dialog>` for modals, live regions for async results, and focus moved to the page heading on navigation.
 - Checked with axe in automated runs. Respects `prefers-reduced-motion`. Responsive from 360px phones to desktop.
-- Lighthouse on the live site (mobile, Dec 2026): home 89 performance, 100 accessibility, 100 best practices, 100 SEO; `/plans` 95, 100, 100, 100.
+- Lighthouse on the live site (mobile, Dec 2026): home 98 performance, 100 accessibility, 100 best practices, 100 SEO; `/plans` 99, 100, 100, 100.
 
 ## Run locally
 

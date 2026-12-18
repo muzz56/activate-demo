@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { OPERATIONS } from '@/server/operations';
-import { API_URL, SESSION, SessionEnded, clientIp, refreshTokens, sessionGql, setSession, clearSession } from '@/server/nimbus';
+import { API_URL, SESSION, SessionEnded, clientIp, refreshTokens, sessionGql, setSession, clearSession, visitorHeaders } from '@/server/nimbus';
 
 /** The backend-for-frontend: one allowlisted Nimbus operation per call, with the session from httpOnly cookies. */
 export const dynamic = 'force-dynamic';
@@ -33,8 +33,9 @@ async function stream(query: string, variables: unknown) {
   const jar = await cookies();
   let access = jar.get(SESSION.access)?.value ?? null;
   const refresh = jar.get(SESSION.refresh)?.value ?? null;
+  const ip = await clientIp();
   if (!access && refresh) {
-    const r = await refreshTokens(refresh);
+    const r = await refreshTokens(refresh, ip);
     if (r.tokens) {
       await setSession(r.tokens);
       access = r.tokens.accessToken;
@@ -43,13 +44,12 @@ async function stream(query: string, variables: unknown) {
       return NextResponse.json({ errors: [{ message: 'Your session ended', extensions: { code: 'UNAUTHENTICATED', reason: r.reason } }] }, { status: 401 });
     }
   }
-  const ip = await clientIp();
   const ctrl = new AbortController();
   let upstream: Response;
   try {
     upstream = await fetch(API_URL, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'text/event-stream', ...(access ? { authorization: `Bearer ${access}` } : {}), ...(ip ? { 'x-nimbus-client-ip': ip } : {}) },
+      headers: { 'content-type': 'application/json', accept: 'text/event-stream', ...(access ? { authorization: `Bearer ${access}` } : {}), ...visitorHeaders(ip) },
       body: JSON.stringify({ query, variables }),
       signal: ctrl.signal,
       cache: 'no-store',

@@ -34,7 +34,8 @@ export async function proxy(request: NextRequest) {
   if (!access && !refresh) return toSignIn('required');
   if (access || !refresh) return NextResponse.next();
 
-  const r = await refreshTokens(refresh);
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip');
+  const r = await refreshTokens(refresh, ip);
   if (!r.tokens) {
     // The API being briefly away isn't the visitor's fault: let the page try.
     if (r.transient) return NextResponse.next();
