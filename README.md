@@ -163,7 +163,8 @@ No API keys and no paid services. The defaults in `.env` are public URLs; the of
 - Choice cards are native radio groups, disabled options explain why, and focus rings are always visible.
 - Native `<dialog>` for modals, live regions for async results, and focus moved to the page heading on navigation.
 - Checked with axe in automated runs. Respects `prefers-reduced-motion`. Responsive from 360px phones to desktop.
-- Lighthouse on the live site (mobile, Dec 2026): home 98 performance, 100 accessibility, 100 best practices, 100 SEO; `/plans` 99, 100, 100, 100.
+- Lighthouse on the live site (Dec 2026), home, `/plans`, `/phones` and a phone page: mobile performance 99–100, desktop 99–100; accessibility, best practices and SEO 100. Mobile LCP 1.8–1.9 s, CLS 0, TBT 10–20 ms. (`/signin` scores 63 for SEO on purpose: it is `noindex`.)
+- Layout checked at 360, 375, 390, 768, 1280 and 1440 px in both themes: no horizontal overflow, 44 px tap targets, no layout shift while saved state loads, and scrolling without long tasks at 4x CPU throttling.
 
 ## Run locally
 
