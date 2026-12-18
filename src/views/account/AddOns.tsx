@@ -42,7 +42,7 @@ export function AddOnsPage() {
                 <span className="min-w-0 truncate">{c.addOn.name}</span>
                 <span className="flex shrink-0 items-center gap-1">
                   <span className="num">{money(c.addOn.price)}</span>
-                  <button type="button" onClick={() => remove(c.index)} className="inline-flex h-9 w-9 items-center justify-center rounded-pill text-muted transition-colors duration-fast hover:bg-raised hover:text-ink" aria-label={`Remove ${c.addOn.name}`}>
+                  <button type="button" onClick={() => remove(c.index)} className="relative inline-flex h-9 w-9 items-center justify-center rounded-pill text-muted transition-colors duration-fast after:absolute after:-inset-1 after:content-[''] hover:bg-raised hover:text-ink" aria-label={`Remove ${c.addOn.name}`}>
                     <Icon name="close" className="h-4 w-4" />
                   </button>
                 </span>
@@ -77,7 +77,7 @@ export function AddOnsPage() {
   );
 
   return (
-    <div>
+    <div className={cartItems.length > 0 ? 'pb-20 xl:pb-0' : undefined}>
       <SectionHeader title="Add-ons" intro="Top up data, call abroad or boost your hotspot. Add-ons last until your next renewal." />
       {node}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
@@ -126,7 +126,7 @@ export function AddOnsPage() {
       </div>
 
       {cartItems.length > 0 && (
-        <div className="fixed inset-x-3 bottom-20 z-30 xl:hidden">
+        <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 xl:hidden">
           <button type="button" onClick={() => setCartOpen(true)} className="btn-primary w-full justify-between shadow-3">
             <span>
               Cart · {cartItems.length} item{cartItems.length === 1 ? '' : 's'}

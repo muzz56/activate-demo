@@ -210,20 +210,19 @@ export function SignInStep() {
               error={errors.email}
               onChange={(e) => setEmail(e.target.value)}
               hint={
-                shortcuts && (
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span>Demo shortcuts:</span>
-                    <button type="button" className="chip" onClick={() => { setMode('create'); setName(shortcuts.newCustomer.name); setEmail(shortcuts.newCustomer.email); setErrors({}); }}>
-                      a new customer
-                    </button>
-                    <button type="button" className="chip" onClick={() => { setMode('signin'); setEmail(shortcuts.noLine); setErrors({}); }}>
-                      an account with no line
-                    </button>
-                    <button type="button" className="chip" onClick={() => { setMode('signin'); setEmail(shortcuts.withLine); setErrors({}); }}>
-                      someone with an active line
-                    </button>
-                  </span>
-                )
+                // Rendered before the data source loads, so the form doesn't jump when it arrives.
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-3">
+                  <span>Demo shortcuts:</span>
+                  <button type="button" className="chip" disabled={!shortcuts} onClick={() => { if (!shortcuts) return; setMode('create'); setName(shortcuts.newCustomer.name); setEmail(shortcuts.newCustomer.email); setErrors({}); }}>
+                    a new customer
+                  </button>
+                  <button type="button" className="chip" disabled={!shortcuts} onClick={() => { if (!shortcuts) return; setMode('signin'); setEmail(shortcuts.noLine); setErrors({}); }}>
+                    an account with no line
+                  </button>
+                  <button type="button" className="chip" disabled={!shortcuts} onClick={() => { if (!shortcuts) return; setMode('signin'); setEmail(shortcuts.withLine); setErrors({}); }}>
+                    someone with an active line
+                  </button>
+                </span>
               }
             />
           </div>

@@ -8,6 +8,7 @@ import { Icon } from './ui';
 import { Logo } from './Logo';
 import { useTheme } from '../theme/theme';
 import { SourceLabel } from './SourceLabel';
+import { DemoControls } from './DemoControls';
 import { getSource } from '../data';
 
 export function TestModeRibbon() {
@@ -17,9 +18,12 @@ export function TestModeRibbon() {
         <p className="flex min-w-0 items-center gap-2">
           <span className="badge shrink-0 whitespace-nowrap bg-warning-soft font-semibold text-warning">Test mode</span>
           <span className="hidden xs:inline">Fictional carrier, fake data, no real payments.</span>
-          <span className="xs:hidden">Fictional data</span>
+          <span className="whitespace-nowrap xs:hidden">Fictional data</span>
         </p>
-        <SourceLabel />
+        <div className="flex shrink-0 items-center gap-1.5">
+          <SourceLabel />
+          <DemoControls />
+        </div>
       </div>
     </aside>
   );
@@ -77,7 +81,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setConfirm(true)}
-            className="inline-flex h-11 items-center gap-2 rounded-pill px-3 text-[15px] font-semibold text-muted transition-colors duration-fast hover:bg-raised hover:text-ink sm:px-4"
+            className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-pill px-3 text-[15px] font-semibold text-muted transition-colors duration-fast hover:bg-raised hover:text-ink sm:px-4"
             aria-label="Reset demo"
           >
             <Icon name="reset" className="h-[18px] w-[18px]" />

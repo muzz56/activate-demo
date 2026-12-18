@@ -1,9 +1,10 @@
+// Taller than the screen while saved state loads, so the footer stays below the fold and does not jump when the page arrives.
 import { Skeleton } from './ui';
 
 /** Placeholder shaped like an activation step: stepper, heading, two choice cards, action row. */
 export function StepSkeleton() {
   return (
-    <div className="mx-auto max-w-6xl px-5 pb-16 pt-8 sm:px-6" aria-busy="true" aria-label="Loading">
+    <div className="mx-auto min-h-[100svh] max-w-6xl px-5 pb-16 pt-8 sm:px-6" aria-busy="true" aria-label="Loading">
       <div className="grid grid-cols-6 gap-2">
         {Array.from({ length: 6 }).map((_, i) => (
           <Skeleton key={i} className="h-1 rounded-full" />
@@ -22,7 +23,7 @@ export function StepSkeleton() {
 /** Placeholder shaped like the account area: side navigation, greeting, plan banner and three cards. */
 export function AccountSkeleton() {
   return (
-    <div className="mx-auto max-w-6xl px-5 pb-12 pt-6 sm:px-6 sm:pt-8" aria-busy="true" aria-label="Loading your account">
+    <div className="mx-auto min-h-[100svh] max-w-6xl px-5 pb-12 pt-6 sm:px-6 sm:pt-8" aria-busy="true" aria-label="Loading your account">
       <div className="grid gap-6 lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-10">
         <div className="space-y-2">
           <div className="flex items-center gap-3 px-3 py-2">

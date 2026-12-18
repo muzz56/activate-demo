@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from 'next';
 import { Instrument_Sans, Schibsted_Grotesk } from 'next/font/google';
 import { Header, TestModeRibbon } from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import { DemoControls } from '@/components/DemoControls';
 import { Providers, SkipLink } from '@/components/Providers';
 import { OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/site';
 import './globals.css';
@@ -47,7 +46,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {children}
           </main>
           <Footer />
-          <DemoControls />
         </div>
       </body>
     </html>

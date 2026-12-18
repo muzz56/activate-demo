@@ -10,7 +10,7 @@ export function AboutButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="underline-offset-4 hover:text-ink hover:underline" onClick={() => setOpen(true)}>
+      <button type="button" className="inline-flex min-h-[44px] items-center underline-offset-4 hover:text-ink hover:underline" onClick={() => setOpen(true)}>
         About this demo
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title="About this demo">

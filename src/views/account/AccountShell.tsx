@@ -79,7 +79,8 @@ function Frame({ hydrated, children }: { hydrated: boolean; children: ReactNode 
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pb-12 pt-6 sm:px-6 sm:pt-8">
+    // As tall as its skeleton, so the footer stays put when an offline account loads after hydration.
+    <div className="mx-auto min-h-[100svh] max-w-6xl px-5 pb-12 pt-6 sm:px-6 sm:pt-8">
       <div className="grid gap-6 lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-10">
         <aside className="lg:sticky lg:top-8 lg:self-start">
           <div className="rounded-lg border border-line bg-surface p-2 lg:border-0 lg:bg-transparent lg:p-0">

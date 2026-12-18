@@ -19,8 +19,8 @@ export function UsageBar({ label, used, total, unit, blocked }: { label: string;
         className="h-1.5 overflow-hidden rounded-full bg-raised"
       >
         <div
-          className={`h-full rounded-full transition-[width] duration-slow ease-out ${blocked ? 'bg-line-strong' : pct > 85 ? 'bg-danger' : 'bg-brand'}`}
-          style={{ width: `${pct}%` }}
+          className={`h-full w-full rounded-full transition-transform duration-slow ease-out ${blocked ? 'bg-line-strong' : pct > 85 ? 'bg-danger' : 'bg-brand'}`}
+          style={{ transform: `translateX(${pct - 100}%)` }}
         />
       </div>
       {blocked && <p className="mt-1.5 text-caption text-muted">{blocked}</p>}

@@ -1,6 +1,4 @@
 import { create } from 'zustand';
-import { createApiSource } from './api-source';
-import { mockSource } from './mock-source';
 import type { NimbusSource, SourceKind } from './source';
 
 export * from './source';
@@ -56,6 +54,7 @@ let picked: Promise<NimbusSource> | null = null;
 /**
  * The live API when configured and healthy; otherwise the offline demo. Decided once per
  * page load and never flipped mid-journey: a quote made on the API doesn't exist offline.
+ * Both sources load on demand, so first paint doesn't wait on the GraphQL layer or seed data.
  */
 export function getSource(): Promise<NimbusSource> {
   picked ??= (async () => {
@@ -68,15 +67,15 @@ export function getSource(): Promise<NimbusSource> {
     if (params.has('live')) writeMockCookie(null);
     if (params.has('mock') || (!params.has('live') && readMockCookie() === 'forced')) {
       writeMockCookie('forced');
-      return done(mockSource, 'forced');
+      return done((await import('./mock-source')).mockSource, 'forced');
     }
-    const ms = await healthy();
-    if (ms === null) {
+    const [ms, api] = await Promise.all([healthy(), import('./api-source').catch(() => null)]);
+    if (ms === null || !api) {
       writeMockCookie('unreachable');
-      return done(mockSource, 'unreachable');
+      return done((await import('./mock-source')).mockSource, 'unreachable');
     }
     writeMockCookie(null);
-    return done(createApiSource({ onSignedOut: (reason) => signedOutHandler(reason), realtime }), 'live', ms);
+    return done(api.createApiSource({ onSignedOut: (reason) => signedOutHandler(reason), realtime }), 'live', ms);
   })();
   return picked;
 }

@@ -80,7 +80,7 @@ Starts from the account, or from any public phone page ("Upgrade to this phone")
 - **New customer:** See plans → Free trial → "a new customer" → Email me a code → Fill it in → eSIM → Skip → card `4242 4242 4242 4242`.
 - **Existing customer:** "Explore an existing account" on the home page, or sign in as `alex@nimbus.example` (`sam@nimbus.example` in the offline demo). That account is eligible for an upgrade.
 - **Offline demo:** add `?mock` to the URL, or pick "Use the offline demo instead" from the data source label in the top strip.
-- **Demo controls** (bottom-left button): expire the saved quote, take eSIM or shipped SIMs offline, change the account status or force upgrade eligibility.
+- **Demo controls** (in the test-mode strip at the top): expire the saved quote, take eSIM or shipped SIMs offline, change the account status or force upgrade eligibility.
 - **Test codes:** `WELCOME10`, `HALFOFF`, `FREESIM` and `VOUCHER25` at checkout; in the account, `CLOUD9` and `SKYHIGH` on live data, or `LOYAL5`, `DATA5` and `GIFT10` in the offline demo.
 - **Test cards:** only published payment test numbers work. `4000 0000 0000 0002` always declines. Any other number is refused. Cards are tokenized by the API's mock payments service, so no real payment provider is ever called.
 

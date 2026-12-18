@@ -194,7 +194,7 @@ function ByodPanel() {
           {checking ? 'Checking…' : 'Check compatibility'}
         </button>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-3 text-sm">
         <span className="text-muted">Try a sample:</span>
         {samples.map(([label, tac]) => (
           <button

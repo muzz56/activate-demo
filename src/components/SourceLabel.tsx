@@ -27,11 +27,11 @@ export function SourceLabel() {
         disabled={phase === 'checking'}
         aria-haspopup="dialog"
         aria-label={`Data source: ${label}. Details`}
-        className="-my-1 inline-flex min-h-[32px] shrink-0 items-center gap-2 whitespace-nowrap rounded-pill px-2.5 text-caption font-medium text-muted transition-colors duration-fast hover:bg-raised hover:text-ink disabled:cursor-default disabled:hover:bg-transparent"
+        className="relative -my-1 inline-flex min-h-[32px] shrink-0 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] items-center gap-2 whitespace-nowrap rounded-pill px-2.5 text-caption font-medium text-muted transition-colors duration-fast hover:bg-raised hover:text-ink disabled:cursor-default disabled:hover:bg-transparent"
       >
         <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dot}`} />
         <span aria-live="polite">{label}</span>
-        {phase === 'ready' && <Icon name="info" className="h-3.5 w-3.5 opacity-70" />}
+        {phase === 'ready' && <Icon name="info" className="hidden h-3.5 w-3.5 opacity-70 xs:block" />}
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title={kind === 'api' ? 'You’re using live data' : 'You’re using the offline demo'}>
         <div className="space-y-4 text-sm">

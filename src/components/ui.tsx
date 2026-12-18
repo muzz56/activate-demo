@@ -165,7 +165,7 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
         aria-valuenow={pct}
         className="h-2 overflow-hidden rounded-full bg-raised"
       >
-        <div className="h-full rounded-full bg-brand transition-[width] duration-base ease-out" style={{ width: `${pct}%` }} />
+        <div className="h-full w-full rounded-full bg-brand transition-transform duration-base ease-out" style={{ transform: `translateX(${pct - 100}%)` }} />
       </div>
     </div>
   );
@@ -205,7 +205,7 @@ export function Toggle({
         aria-describedby={description ? `${id}-d` : undefined}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-8 w-[52px] shrink-0 items-center rounded-full border transition-colors duration-fast ease-out disabled:opacity-50 ${
+        className={`relative inline-flex h-8 w-[52px] shrink-0 items-center rounded-full border transition-colors duration-fast ease-out after:absolute after:-inset-x-1 after:-inset-y-[7px] after:content-[''] disabled:opacity-50 ${
           checked ? 'border-transparent bg-brand' : 'border-line-strong bg-raised'
         }`}
       >

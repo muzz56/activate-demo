@@ -96,7 +96,7 @@
     @apply inline-flex min-h-[44px] items-center gap-1.5 rounded-xs px-1 text-[15px] font-semibold text-brand-text underline-offset-4 transition-colors duration-fast hover:underline;
   }
   .btn-sm {
-    @apply min-h-[40px] px-4 text-sm;
+    @apply relative min-h-[40px] px-4 text-sm after:absolute after:inset-x-0 after:content-[''] after:-inset-y-0.5;
   }
 
   .input {
@@ -172,7 +172,7 @@
     @apply inline-flex rounded-pill bg-raised p-1;
   }
   .seg-item {
-    @apply min-h-[40px] rounded-pill px-4 text-sm font-semibold text-muted transition-[background-color,color,box-shadow] duration-base ease-out hover:text-ink;
+    @apply relative min-h-[40px] rounded-pill px-4 text-sm font-semibold text-muted transition-[background-color,color,box-shadow] duration-base ease-out after:absolute after:inset-x-0 after:content-[''] after:-inset-y-0.5 hover:text-ink;
   }
   .seg-item[aria-checked='true'],
   .seg-item[aria-pressed='true'] {
@@ -240,7 +240,7 @@
   }
 
   .chip {
-    @apply inline-flex min-h-[32px] items-center rounded-pill bg-raised px-3 text-sm font-medium text-ink transition-colors duration-fast hover:bg-line-strong;
+    @apply relative inline-flex min-h-[32px] items-center rounded-pill bg-raised px-3 text-sm font-medium text-ink transition-colors duration-fast after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-line-strong;
   }
 
   .link {

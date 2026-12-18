@@ -179,7 +179,7 @@ export function Browse() {
             {BRANDS.map((b) => (
               <label
                 key={b}
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-pill border border-line-strong px-3.5 text-sm font-medium transition-colors duration-fast hover:bg-raised has-[:checked]:border-selected has-[:checked]:bg-brand-soft has-[:focus-visible]:shadow-focus"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-pill border border-line-strong px-3.5 text-sm font-medium transition-colors duration-fast hover:bg-raised has-[:checked]:border-selected has-[:checked]:bg-brand-soft has-[:focus-visible]:shadow-focus"
               >
                 <input
                   type="checkbox"
@@ -196,7 +196,7 @@ export function Browse() {
           <label htmlFor="max-price" className="label">
             Price
           </label>
-          <select id="max-price" className="input min-h-[40px]" value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))}>
+          <select id="max-price" className="input min-h-[44px]" value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))}>
             <option value={0}>Any price</option>
             <option value={400}>Under $400</option>
             <option value={700}>Under $700</option>

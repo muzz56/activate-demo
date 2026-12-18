@@ -85,7 +85,7 @@ export function Overview() {
           <div className="mt-6 border-t border-line pt-5">
             <div className="mb-4 flex items-baseline justify-between gap-2">
               <h3 className="text-sm font-semibold">Add-ons</h3>
-              <Link to="/account/add-ons" className="btn-quiet min-h-0 text-sm">
+              <Link to="/account/add-ons" className="btn-quiet relative min-h-0 text-sm after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']">
                 Add more
               </Link>
             </div>

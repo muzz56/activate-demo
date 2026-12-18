@@ -31,10 +31,11 @@ export function DemoControls() {
       <button
         type="button"
         onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
         aria-label="Demo controls"
-        className="fixed bottom-4 left-4 z-40 inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-pill border border-line-strong bg-surface px-3.5 text-sm font-semibold text-ink shadow-2 transition-colors duration-fast hover:bg-raised sm:px-4"
+        className="relative -my-1 inline-flex min-h-[32px] min-w-[32px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-pill px-2 text-caption font-medium text-muted transition-colors duration-fast after:absolute after:-inset-x-1.5 after:-inset-y-1.5 after:content-[''] hover:bg-raised hover:text-ink sm:px-2.5 sm:after:inset-x-0"
       >
-        <Icon name="sliders" className="h-5 w-5 sm:h-4 sm:w-4" />
+        <Icon name="sliders" className="h-4 w-4" />
         <span className="hidden sm:inline">Demo controls</span>
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title="Demo controls">

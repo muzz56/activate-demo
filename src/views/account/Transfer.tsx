@@ -180,7 +180,7 @@ export function TransferPage() {
             <Field id="tr-holderName" className="sm:col-span-2" label="Name on the account" autoComplete="name" value={form.holderName} error={errors.holderName} onChange={(e) => set('holderName', e.target.value)} />
           </div>
           <div className="mt-4">
-            <label className="flex items-start gap-3 text-sm">
+            <label className="relative isolate flex cursor-pointer items-start gap-3 text-sm after:absolute after:inset-x-0 after:-inset-y-3 after:-z-10 after:content-['']">
               <input id="tr-consent" type="checkbox" className="check mt-0.5" checked={form.consent} aria-invalid={errors.consent ? true : undefined} aria-describedby={errors.consent ? 'tr-consent-error' : undefined} onChange={(e) => set('consent', e.target.checked)} />
               <span>I own this number and ask Nimbus to move it from my previous provider.</span>
             </label>

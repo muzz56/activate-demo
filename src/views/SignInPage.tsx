@@ -192,21 +192,22 @@ export function SignInPage({ notice, next }: { notice?: string; next?: string })
               setEmailError(null);
             }}
             hint={
-              shortcuts && (
-                <span className="flex flex-wrap items-center gap-2">
-                  <span>Demo shortcut:</span>
-                  <button
-                    type="button"
-                    className="chip"
-                    onClick={() => {
-                      setEmail(shortcuts.withLine);
-                      setEmailError(null);
-                    }}
-                  >
-                    someone with an active line
-                  </button>
-                </span>
-              )
+              // Rendered before the data source loads, so the form doesn't jump when it arrives.
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-3">
+                <span>Demo shortcut:</span>
+                <button
+                  type="button"
+                  className="chip"
+                  disabled={!shortcuts}
+                  onClick={() => {
+                    if (!shortcuts) return;
+                    setEmail(shortcuts.withLine);
+                    setEmailError(null);
+                  }}
+                >
+                  someone with an active line
+                </button>
+              </span>
             }
           />
           <div className="mt-6">

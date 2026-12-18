@@ -151,7 +151,7 @@ export function PaymentStep() {
             </div>
 
             <div className="panel space-y-5 p-5 sm:p-6">
-              <label className="flex cursor-pointer items-start gap-3 text-sm">
+              <label className="relative isolate flex cursor-pointer items-start gap-3 text-sm after:absolute after:inset-x-0 after:-inset-y-1 after:-z-10 after:content-['']">
                 <input type="checkbox" className="check mt-0.5" checked={autopay} onChange={(e) => setAutopay(e.target.checked)} />
                 <span>
                   <span className="font-semibold">Turn on auto-pay</span>
@@ -159,7 +159,7 @@ export function PaymentStep() {
                 </span>
               </label>
               <div>
-                <label className="flex cursor-pointer items-start gap-3 text-sm">
+                <label className="relative isolate flex cursor-pointer items-start gap-3 text-sm after:absolute after:inset-x-0 after:-inset-y-3 after:-z-10 after:content-['']">
                   <input
                     id="agree"
                     type="checkbox"

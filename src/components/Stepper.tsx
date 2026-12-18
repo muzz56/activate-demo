@@ -41,7 +41,7 @@ export function Stepper({ items, current, label }: { items: StepperItem[]; curre
           return (
             <li key={step.id} className="min-w-0">
               {step.reachable && !isCurrent ? (
-                <Link to={step.to} className="block rounded-xs py-1 transition-opacity duration-fast hover:opacity-80">
+                <Link to={step.to} className="relative block rounded-xs py-1 transition-opacity duration-fast after:absolute after:inset-x-0 after:content-[''] after:-inset-y-4 hover:opacity-80 md:after:-inset-y-0.5">
                   {content}
                   {sr}
                 </Link>
