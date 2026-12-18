@@ -21,18 +21,19 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#151312' },
-    { media: '(prefers-color-scheme: light)', color: '#F8F5F2' },
-  ],
+  // Dark unless the visitor picked light; the theme hook updates this when they switch.
+  themeColor: '#151312',
 };
 
-/** Sets the theme before first paint, so there is no flash. */
-const themeScript = `(function(){var t;try{t=localStorage.getItem('nimbus-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t})()`;
+/**
+ * Dark by default. The HTML already says dark; this runs before first paint and applies a
+ * visitor's saved choice, so someone who picked light never sees a dark flash either.
+ */
+const themeScript = `(function(){var t;try{t=localStorage.getItem('nimbus-theme')}catch(e){}if(t!=='light')t='dark';document.documentElement.dataset.theme=t;if(t==='light'){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#F8F5F2')}})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${text.variable}`} suppressHydrationWarning>
+    <html lang="en" data-theme="dark" className={`${display.variable} ${text.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
